@@ -43,7 +43,7 @@ NextUp ist eine Web-App für das iPhone (läuft aber in jedem modernen Browser).
 
 ## Installation
 
-1. Repository forken oder die Dateien hochladen.
+1. Die Dateien in ein eigenes Repository hochladen.
 2. Unter **Settings → Pages** als Quelle den Branch `main` und den Ordner `/ (root)` wählen.
 3. Die angezeigte Adresse in **Safari** auf dem iPhone öffnen.
 4. **Teilen → Zum Home-Bildschirm** – fertig. Danach funktioniert NextUp auch offline.
@@ -79,9 +79,9 @@ js/app.js             Navigation und Start
 
 Reines HTML, CSS und JavaScript – keine Abhängigkeiten, kein Build-Schritt.
 
-## Lizenz
+## Rechte
 
-[MIT](LICENSE) © 2026 Kerem
+© 2026 Kerem – alle Rechte vorbehalten. Du kannst dir den Code hier ansehen und die App über GitHub Pages benutzen; eine Weiterverwendung des Codes ist ohne Erlaubnis nicht gestattet.
 
 Die Symbole sind teilweise an [Lucide](https://lucide.dev) angelehnt (ISC-Lizenz). Details in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
