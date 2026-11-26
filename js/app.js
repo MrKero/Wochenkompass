@@ -111,10 +111,10 @@ function syncViewport() {
   const vv = window.visualViewport; const root = document.documentElement; const app = $('#app');
   const kb = !!vv && innerHeight - vv.height > 140;
   if (kb) {
-    root.style.setProperty('--app-h', vv.height + 'px'); app.style.top = vv.offsetTop + 'px';
+    root.style.setProperty('--app-h', vv.height + 'px'); app.style.top = vv.offsetTop + 'px'; app.style.height = vv.height + 'px'; app.style.bottom = 'auto';
     $$('#layers > *').forEach(l => { l.style.top = vv.offsetTop + 'px'; l.style.height = vv.height + 'px'; l.style.bottom = 'auto'; });
   } else {
-    root.style.removeProperty('--app-h'); app.style.top = '';
+    root.style.removeProperty('--app-h'); app.style.top = ''; app.style.height = ''; app.style.bottom = '';
     $$('#layers > *').forEach(l => { l.style.top = ''; l.style.height = ''; l.style.bottom = ''; });
   }
   document.body.classList.toggle('kb-open', kb);

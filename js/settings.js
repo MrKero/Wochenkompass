@@ -3,6 +3,11 @@
 
 const CHANGELOG = [
   {
+    v: '1.3.3', items: [
+      ['monitor', 'Die App füllt jetzt auch als Home-Bildschirm-App den ganzen Bildschirm – kein leerer Streifen mehr unten.'],
+    ],
+  },
+  {
     v: '1.3.1', items: [
       ['sparkles', 'Neuer Name: NextUp. Alle deine Daten bleiben erhalten.'],
     ],

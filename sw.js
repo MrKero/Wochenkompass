@@ -1,6 +1,6 @@
 /* NextUp – Service Worker: speichert die App für die Offline-Nutzung.
    Bei jedem Update die Versionsnummer erhöhen, damit neue Dateien geladen werden. */
-const CACHE = 'nextup-v1.3.2';
+const CACHE = 'nextup-v1.3.3';
 const FILES = [
   './', './index.html', './styles.css', './manifest.webmanifest',
   './js/core.js', './js/sortable.js', './js/links.js', './js/week.js', './js/habits.js', './js/projects.js', './js/settings.js', './js/app.js',

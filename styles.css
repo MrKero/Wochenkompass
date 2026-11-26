@@ -82,8 +82,7 @@ svg { display: block; }
 .hidden { display: none !important; }
 
 #app {
-  position: fixed; left: 0; right: 0; top: 0;
-  height: var(--app-h);
+  position: fixed; left: 0; right: 0; top: 0; bottom: 0; /* volle Bildschirmhöhe, auch als Home-Bildschirm-App */
   display: flex; flex-direction: column;
   max-width: 820px; margin: 0 auto;
 }
@@ -435,10 +434,10 @@ svg { display: block; }
 .layer-sheet.out .backdrop { animation: fadeOut .25s forwards; }
 .sheet {
   position: relative; background: var(--bg); border-radius: 26px 26px 0 0;
-  max-height: calc(var(--app-h) - var(--safe-top) - 12px); display: flex; flex-direction: column;
+  max-height: calc(100% - var(--safe-top) - 12px); display: flex; flex-direction: column;
   animation: sheetIn .38s cubic-bezier(.2,.9,.2,1); box-shadow: 0 -10px 40px rgba(0,0,0,.3);
 }
-.sheet.full { height: calc(var(--app-h) - var(--safe-top) - 12px); }
+.sheet.full { height: calc(100% - var(--safe-top) - 12px); }
 .layer-sheet.out .sheet { animation: sheetOut .25s ease-in forwards; }
 @keyframes sheetIn { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes sheetOut { to { transform: translateY(100%); } }
