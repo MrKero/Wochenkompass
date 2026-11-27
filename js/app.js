@@ -129,14 +129,22 @@ function healViewport() {
   setTimeout(() => { if (!viewportStuck()) healTries = 0; }, 400);
 }
 function scheduleHeal() { [140, 450, 1000].forEach(t => setTimeout(healViewport, t)); }
-document.addEventListener('focusout', e => { if (e.target.matches && e.target.matches('input, textarea, select')) scheduleHeal(); });
+
+/* Tastatur: Die App schrumpft auf den sichtbaren Bereich und bleibt oben fest stehen.
+   Das Dokument selbst wird nie verschoben – so springt nichts auf und ab. */
+let lastVVH = 0;
 function syncViewport() {
   const vv = window.visualViewport; const root = document.documentElement; const app = $('#app');
-  const kb = !!vv && innerHeight - vv.height > 140;
+  const kb = !!vv && Math.max(innerHeight, maxVH) - vv.height > 140;
+  if (scrollY || scrollX) scrollTo(0, 0);
   if (kb) {
-    root.style.setProperty('--app-h', vv.height + 'px'); app.style.top = vv.offsetTop + 'px'; app.style.height = vv.height + 'px'; app.style.bottom = 'auto';
-    $$('#layers > *').forEach(l => { l.style.top = vv.offsetTop + 'px'; l.style.height = vv.height + 'px'; l.style.bottom = 'auto'; });
+    const h = Math.round(vv.height);
+    if (h === lastVVH && document.body.classList.contains('kb-open')) return;
+    lastVVH = h;
+    root.style.setProperty('--app-h', h + 'px'); app.style.top = '0px'; app.style.height = h + 'px'; app.style.bottom = 'auto';
+    $$('#layers > *').forEach(l => { l.style.top = '0px'; l.style.height = h + 'px'; l.style.bottom = 'auto'; });
   } else {
+    lastVVH = 0;
     root.style.removeProperty('--app-h'); app.style.top = ''; app.style.height = ''; app.style.bottom = '';
     $$('#layers > *').forEach(l => { l.style.top = ''; l.style.height = ''; l.style.bottom = ''; });
   }
@@ -145,7 +153,8 @@ function syncViewport() {
 if (window.visualViewport) { visualViewport.addEventListener('resize', () => { syncViewport(); App.renderNav(); }); visualViewport.addEventListener('scroll', syncViewport); }
 addEventListener('resize', () => { syncViewport(); App.renderNav(); });
 new MutationObserver(syncViewport).observe($('#layers'), { childList: true });
-document.addEventListener('focusout', () => setTimeout(() => { window.scrollTo(0, 0); syncViewport(); }, 50));
+document.addEventListener('focusout', () => setTimeout(syncViewport, 60));
+document.addEventListener('focusin', e => { if (e.target.matches && e.target.matches('input, textarea')) { scrollTo(0, 0); requestAnimationFrame(syncViewport); } });
 
 /* ---------- Tageswechsel & Sichtbarkeit ---------- */
 function checkDayChange() {
@@ -154,7 +163,7 @@ function checkDayChange() {
   else App.renderTop();
   checkFocusFinished();
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkDayChange(); syncViewport(); healTries = 0; scheduleHeal(); if (S.settings.autoUpdate && UPD.reg) UPD.reg.update().catch(() => { }); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkDayChange(); syncViewport(); if (S.settings.autoUpdate && UPD.reg) UPD.reg.update().catch(() => { }); } });
 addEventListener('orientationchange', () => setTimeout(syncViewport, 300));
 
 /* ---------- Updates ---------- */
@@ -207,4 +216,4 @@ else if (S.seenVersion !== APP_VERSION) { S.seenVersion = APP_VERSION; save(); s
 S.unlocked = S.unlocked || unlockedIds();
 setupUpdates();
 // In der Home-Bildschirm-App darf das Dokument selbst nie verrutschen
-addEventListener('scroll', () => { if (document.documentElement.classList.contains('standalone') && (scrollY || scrollX) && !document.body.classList.contains('kb-open')) scrollTo(0, 0); }, { passive: true });
+addEventListener('scroll', () => { if (scrollY || scrollX) scrollTo(0, 0); }, { passive: true });

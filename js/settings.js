@@ -3,6 +3,11 @@
 
 const CHANGELOG = [
   {
+    v: '1.3.7', items: [
+      ['bolt', 'Beim Öffnen der Tastatur springt nichts mehr auf und ab.'],
+    ],
+  },
+  {
     v: '1.3.6', items: [
       ['monitor', 'Leerer Streifen unten behoben: Als Home-Bildschirm-App nutzt NextUp jetzt die echte Bildschirmhöhe.'],
     ],

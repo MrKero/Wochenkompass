@@ -1,6 +1,6 @@
 /* NextUp – Service Worker: hält die App offline bereit und steuert Updates.
    Bei jedem Update VERSION erhöhen (muss zu APP_VERSION in js/core.js passen). */
-const VERSION = '1.3.6';
+const VERSION = '1.3.7';
 const CACHE = 'nextup-v' + VERSION;
 const FILES = [
   './', './index.html', './styles.css', './manifest.webmanifest',
