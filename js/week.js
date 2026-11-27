@@ -114,7 +114,6 @@ function renderWeek(view) {
         <section class="day" data-date="${d}">
           <div class="day-head"><div><h2>${WD_LONG[D.dow(d)]}${d === td ? '<span class="badge-today">HEUTE</span>' : ''}</h2><div class="date">${D.dm(d)}</div></div><div class="prog" data-prog="${d}"></div></div>
           <div class="day-scroll" data-list="${d}"></div>
-          <div class="addbar"><input type="text" placeholder="Was steht an? (>> verlinkt ein Projekt)" data-links data-enter="todo-add" data-date="${d}" enterkeyhint="done" autocomplete="off" autocapitalize="sentences"><button class="plusbtn" data-act="todo-add" data-date="${d}" aria-label="Hinzufügen">${icon('plus')}</button></div>
         </section>`).join('')}</div></div></div>${panelHtml}`;
       let ti = days.indexOf(td); if (ti < 0) ti = 0;
       if (!W.initialized) { W.activeIdx = ti; W.initialized = true; }
@@ -136,7 +135,7 @@ function setActiveDay(i, animate = true, force = false) {
   const n = $$('#daytabs .daytab').length || weekDays().length;
   i = clamp(i, 0, n - 1);
   if (i === W.activeIdx && !force) return;
-  W.activeIdx = i;
+  W.activeIdx = i; if (typeof updateQuickAdd === 'function') setTimeout(updateQuickAdd, 0);
   const tr = $('#daytrack');
   if (tr) {
     if (!animate) tr.style.transition = 'none';
@@ -191,15 +190,32 @@ function updateWeek() {
 
 /* ---------- Aktionen: Todos ---------- */
 ACT['wl-jump'] = el => { W.activeIdx = +el.dataset.i; S.settings.weekView = 'pages'; save(); App.render(); };
-ACT['todo-add'] = el => {
-  const date = el.dataset.date;
-  const input = el.tagName === 'INPUT' ? el : el.parentElement.querySelector('input');
-  const v = input.value.trim();
-  if (!v) { input.focus(); return; }
-  closeLinkPop(); newTodo(editToLink(v), date); input.value = ''; save(); haptic();
-  updateWeek(); App.renderNav();
-  const list = $(`[data-list="${date}"]`); if (list) list.scrollTo({ top: list.scrollHeight, behavior: 'smooth' });
-  if (el.tagName === 'INPUT') input.blur();
+/* Schwebende Eingabeleiste unten: neues Todo für den gewählten Tag bzw. das Backlog */
+function quickTarget() {
+  if (App.tab !== 'week') return null;
+  if (W.panelOpen) return W.panelTab === 'backlog' ? { backlog: true } : null;
+  const days = weekDays();
+  if (S.settings.weekView === 'pages') return { date: days[W.activeIdx] || D.today() };
+  return { date: D.today() };
+}
+function updateQuickAdd() {
+  const q = $('#quickadd'); if (!q) return;
+  const tg = quickTarget();
+  const show = !!tg && !NAVUI.temp;
+  q.classList.toggle('hide', !show);
+  const f = $('#qa-in'); if (!f || !tg) return;
+  const ph = tg.backlog ? 'Für später notieren …' : tg.date === D.today() ? 'Heute: Was steht an?' : `${WD_LONG[D.dow(tg.date)]}: Was steht an?`;
+  if (f.dataset.ph !== ph) f.dataset.ph = ph;
+}
+ACT['quick-add'] = el => {
+  const input = $('#qa-in'); const tg = quickTarget();
+  const v = rteGet(input).trim();
+  if (!tg || !plainText(v).trim()) { input.blur(); return; }
+  closeLinkPop(); newTodo(v, tg.backlog ? null : tg.date); input.innerHTML = ''; save(); haptic();
+  if (tg.backlog) renderPanel();
+  else { updateWeek(); const list = $(`[data-list="${tg.date}"]`); if (list) list.scrollTo({ top: list.scrollHeight, behavior: 'smooth' }); }
+  App.renderNav();
+  input.blur();
 };
 function toggleTodo(id, el) {
   const t = findTodo(id); if (!t) return;
@@ -281,10 +297,8 @@ function openTodoEditor(id) {
     render(body) {
       const rule = t.ruleId && S.rules.find(r => r.id === t.ruleId);
       body.innerHTML = `
-        <div><input class="field" id="te-title" value="${esc(linkToEdit(t.title))}" placeholder="Titel" style="font-size:18px" data-links></div>
-        <div class="slabel">Notiz</div>
-        <div><textarea class="field" id="te-note" placeholder="Details, Links … (>> verlinkt ein Projekt)" data-inp="te-note" data-links>${esc(linkToEdit(t.note))}</textarea></div>
-        <div id="te-prev" class="note-view ${/(https?:\/\/|www\.)/.test(t.note) ? '' : 'hidden'}">${linkify(plainText(t.note))}</div>
+        <div>${rteField({ cls: 'field te-title', value: t.title, ph: 'Titel', single: true, attrs: 'id="te-title"' })}</div>
+        ${t.note ? `<div class="slabel">Notiz</div><div>${rteField({ cls: 'field te-note', value: t.note, ph: 'Notiz', attrs: 'id="te-note"' })}</div>` : ''}
         <div class="slabel">Optionen</div>
         <div class="group">
           <div class="srow">${icon('flag')}<div class="lbl">Priorität<small>Wird oben in der Liste angezeigt</small></div>${toggleHtml('te-prio', t.prio)}</div>
@@ -300,7 +314,6 @@ function openTodoEditor(id) {
         <div style="height:10px"></div>
         <button class="bigbtn danger" data-act="te-delete">${icon('trash')}Löschen</button>`;
       CHG['te-backlog'] = el => { backlog = el.checked; $('#te-daterow').classList.toggle('hidden', backlog); };
-      CHG['te-note'] = el => { const p = $('#te-prev'); p.innerHTML = linkify(el.value); p.classList.toggle('hidden', !/(https?:\/\/|www\.)/.test(el.value)); };
       CHG['te-prio'] = () => { }; CHG['te-done'] = () => { };
       ACT['te-repeat'] = () => openRepeatSheet(t, () => {
         const r = t.ruleId && S.rules.find(x => x.id === t.ruleId);
@@ -312,9 +325,9 @@ function openTodoEditor(id) {
       ACT['te-proj'] = () => { closeTopLayer(); setTimeout(() => openProject(t.projectId, { openTodo: t.done ? null : t.id }), 280); };
     },
     onSave(body) {
-      const title = $('#te-title', body).value.trim();
-      if (!title) { toast('Bitte gib einen Titel ein'); return false; }
-      t.title = editToLink(title); t.note = editToLink($('#te-note', body).value);
+      const title = rteGet($('#te-title', body)).trim();
+      if (!plainText(title).trim()) { toast('Bitte gib einen Titel ein'); return false; }
+      t.title = title; if ($('#te-note', body)) t.note = rteGet($('#te-note', body)).replace(/\s+$/, '');
       t.prio = $('[data-chg=te-prio]', body).checked;
       const done = $('[data-chg=te-done]', body).checked;
       if (done !== t.done) { t.done = done; t.doneAt = done ? Date.now() : null; }
@@ -369,7 +382,7 @@ function stopRule(rid) {
 /* ---------- Panel: Backlog / Aktivität / Archiv ---------- */
 ACT['panel-tab'] = el => { W.panelTab = el.dataset.tab; $$('#panel .ptabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === W.panelTab)); renderPanel(); };
 function setPanel(open) {
-  W.panelOpen = open; setPanelProgress(open ? 1 : 0, true);
+  W.panelOpen = open; setPanelProgress(open ? 1 : 0, true); updateQuickAdd();
   if (open) renderPanel(); else { const fe = document.activeElement; if (fe && fe.blur) fe.blur(); }
 }
 /* p = 0 (zu) … 1 (offen). Das Panel schiebt die Woche nach unten, folgt dem Finger. */
@@ -435,7 +448,7 @@ function renderPanel() {
     html = list.length
       ? open.map(t => todoHtml(t)).join('') + (done.length ? `<div class="sect-label"><span class="bar"></span>Erledigt · ${done.length}<button style="margin-left:auto;color:var(--accent);letter-spacing:0;text-transform:none;font-size:12px" data-act="backlog-clear">Leeren</button></div>` + done.map(t => todoHtml(t)).join('') : '')
       : `<div class="empty">${icon('inbox')}<div>Dein Backlog ist leer</div></div>`;
-    if (tabChanged) foot.innerHTML = `<div class="addbar"><input type="text" placeholder="Für später notieren …" data-links data-enter="backlog-add" enterkeyhint="done" autocomplete="off"><button class="plusbtn" data-act="backlog-add">${icon('plus')}</button></div>`;
+    if (tabChanged) foot.innerHTML = '';
   } else if (W.panelTab === 'activity') {
     if (tabChanged) foot.innerHTML = '';
     html = activityHtml();
@@ -448,13 +461,8 @@ function renderPanel() {
     const hm = body.querySelector('.heat'); if (hm) hm.scrollLeft = hm.scrollWidth;
   } else morphInto(body.firstElementChild || body, html);
   W.footTab = W.panelTab;
+  updateQuickAdd();
 }
-ACT['backlog-add'] = el => {
-  const input = el.tagName === 'INPUT' ? el : el.parentElement.querySelector('input');
-  const v = input.value.trim(); if (!v) { input.focus(); return; }
-  closeLinkPop(); newTodo(editToLink(v), null); input.value = ''; save(); haptic(); renderPanel(); App.renderNav();
-  if (el.tagName !== 'INPUT') $('#pfoot input').focus();
-};
 ACT['backlog-clear'] = () => { S.todos = S.todos.filter(t => t.date || t.projectId || !t.done); save(); renderPanel(); };
 
 function activityLevel(n) { return n <= 0 ? 0 : n === 1 ? 1 : n <= 3 ? 2 : n <= 5 ? 3 : 4; }

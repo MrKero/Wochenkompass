@@ -55,7 +55,6 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea, [contenteditable], .note-view, .note-view * { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 html { touch-action: manipulation; }
-body.kb-open { --navspace: 12px; }
 @keyframes fadeInUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .fadein { animation: fadeInUp .32s cubic-bezier(.22,1,.36,1) backwards; }
 .enter { animation: enterIn .36s cubic-bezier(.22,1,.36,1) backwards; }
@@ -119,29 +118,40 @@ svg { display: block; }
 /* ---------- Schwebende Leiste unten (iOS-Glas-Look) ---------- */
 .bottomnav {
   position: absolute; left: 0; right: 0; bottom: calc(var(--safe-bottom) + 10px); z-index: 20;
-  display: flex; justify-content: center; pointer-events: none;
-  transition: transform .35s cubic-bezier(.22,1,.36,1), opacity .25s;
+  display: flex; justify-content: flex-end; pointer-events: none;
+  padding-right: max(10px, calc((100% - var(--fullw, 100%)) / 2));
+  transition: transform .35s cubic-bezier(.22,1,.36,1), opacity .25s, padding-right .55s cubic-bezier(.32,1.1,.42,1);
 }
-.kb-open .bottomnav { transform: translateY(140%); opacity: 0; }
 .navpill {
   pointer-events: auto; position: relative; display: flex; gap: 2px; padding: 5px; border-radius: 999px;
+  width: var(--fullw, auto); max-width: calc(100vw - 20px); overflow: hidden; height: 54px; box-sizing: border-box;
   background: rgba(38,37,48,.52);
   -webkit-backdrop-filter: blur(22px) saturate(190%); backdrop-filter: blur(22px) saturate(190%);
   box-shadow: 0 12px 34px rgba(0,0,0,.38), 0 1px 0 rgba(255,255,255,.16) inset, 0 0 0 .5px rgba(255,255,255,.14) inset;
+  transition: width .55s cubic-bezier(.32,1.1,.42,1);
 }
 :root[data-theme="light"] .navpill { background: rgba(255,255,255,.58); box-shadow: 0 12px 30px rgba(0,0,0,.14), 0 1px 0 rgba(255,255,255,.9) inset, 0 0 0 .5px rgba(0,0,0,.08) inset; }
 .navthumb {
   position: absolute; left: 0; top: 5px; bottom: 5px; border-radius: 999px;
   background: rgba(255,255,255,.15); box-shadow: 0 1px 0 rgba(255,255,255,.18) inset;
-  transition: transform .45s cubic-bezier(.3,1.25,.5,1), width .45s cubic-bezier(.3,1.25,.5,1);
+  transition: transform .45s cubic-bezier(.3,1.25,.5,1), width .45s cubic-bezier(.3,1.25,.5,1), opacity .3s;
 }
 :root[data-theme="light"] .navthumb { background: rgba(0,0,0,.07); box-shadow: none; }
 .navpill button {
-  position: relative; z-index: 1; display: flex; align-items: center; gap: 7px; padding: 11px 20px; border-radius: 999px;
-  color: var(--muted); font-size: 15px; font-weight: 500; transition: color .3s;
+  position: relative; z-index: 1; display: flex; align-items: center; gap: 7px; padding: 11px 20px; border-radius: 999px; flex: none; white-space: nowrap;
+  color: var(--muted); font-size: 15px; font-weight: 500; transition: color .3s, opacity .3s; touch-action: manipulation;
 }
 .navpill button.on { color: var(--text); }
 .navpill button:active { transform: scale(.96); }
+/* eingeklappt: nur ein Glas-Kreis rechts */
+.navpill .navfab { position: absolute; top: 0; right: 0; bottom: 0; width: 54px; padding: 0; justify-content: center; z-index: 2; color: var(--text); opacity: 0; pointer-events: none; transform: scale(.6); transition: opacity .3s, transform .45s cubic-bezier(.3,1.4,.5,1); }
+.navpill .navfab .ic { width: 22px; height: 22px; }
+.navpill .navmin { padding: 0; width: 34px; justify-content: center; color: var(--faint); margin-left: -4px; }
+.navpill .navmin .ic { width: 18px; height: 18px; }
+.bottomnav.mini { padding-right: 18px; }
+.bottomnav.mini .navpill { width: 54px; }
+.bottomnav.mini .navpill > button:not(.navfab), .bottomnav.mini .navthumb { opacity: 0; pointer-events: none; }
+.bottomnav.mini .navfab { opacity: 1; pointer-events: auto; transform: none; }
 .navpill .cnt { font-size: 12px; opacity: .75; font-variant-numeric: tabular-nums; }
 
 /* ================= WOCHE ================= */
@@ -180,7 +190,11 @@ svg { display: block; }
   flex: 1; min-width: 0; height: 46px; border-radius: 14px; border: 1px solid transparent;
   background: var(--surface); padding: 0 16px; outline: none; transition: border .2s;
 }
-.addbar input:focus { border-color: var(--surface3); }
+.addbar .addin {
+  flex: 1; min-width: 0; min-height: 46px; max-height: 120px; overflow-y: auto; border-radius: 14px; border: 1px solid transparent;
+  background: var(--surface); padding: 12px 16px; line-height: 20px; font-size: 16px; transition: border .2s;
+}
+.addbar input:focus, .addbar .addin:focus { border-color: var(--surface3); }
 .addbar input::placeholder { color: var(--faint); }
 .plusbtn {
   width: 46px; height: 46px; border-radius: 14px; background: var(--text); color: var(--bg);
@@ -772,7 +786,7 @@ textarea.field { resize: none; min-height: 110px; line-height: 1.45; }
 .todo .meta .projm { font-weight: 600; }
 .todo .meta .dlm.over { color: var(--danger); } .todo .meta .dlm.soon { color: #ff9f0a; }
 .todo .meta .tagm { padding: 0 6px; border-radius: 6px; background: var(--surface2); }
-@media (max-width: 400px) { .navpill .cnt { display: none; } .navpill button { padding: 11px 14px; } }
+@media (max-width: 400px) { .navpill .cnt { display: none; } .navpill button { padding: 11px 14px; } .navpill .navmin { padding: 0; } }
 .linkchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; }
 .linkchips a { text-decoration: none; color: var(--pc, var(--accent)); max-width: 100%; }
 .linkchips a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -814,3 +828,94 @@ html.standalone, html.standalone body { height: 100vh; overflow: visible; }
 html.standalone body { position: static; }
 html.standalone #app { top: 0; bottom: auto; height: 100vh; }
 html.standalone #layers > * { bottom: auto; height: 100vh; }
+
+/* Tastatur: Die App bleibt unverändert, nur die Eingabeleiste gleitet mit der Tastatur nach oben */
+.kb-lift { will-change: translate; z-index: 25; transition: translate .34s cubic-bezier(.2,.85,.25,1); }
+.addbar.kb-lift { position: relative; }
+.addbar.kb-lift { background: var(--page); box-shadow: 0 -10px 24px 8px var(--page); border-radius: 0; }
+.pfoot .addbar.kb-lift { background: var(--bg); box-shadow: 0 -10px 24px 8px var(--bg); }
+
+/* Habit-Varianten (mehrere Farben + Legende) */
+.hlegend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 12px; font-size: 12.5px; color: var(--muted); }
+.hlegend span { display: inline-flex; align-items: center; gap: 6px; }
+.hlegend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.hlegend b { color: var(--text); font-weight: 600; }
+.vrow { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.vcol { width: 34px; height: 34px; border-radius: 50%; position: relative; overflow: hidden; flex: none; box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--line); }
+.vcol input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; }
+.vname { flex: 1; min-width: 0; background: transparent; border: 0; outline: none; font-size: 17px; color: var(--text); }
+.vname::placeholder { color: var(--faint); }
+.vpick { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; padding: 8px 0 2px 33px; }
+.vpick .chip { display: inline-flex; align-items: center; gap: 6px; }
+.vpick .chip i { width: 10px; height: 10px; border-radius: 50%; }
+.vpick .chip.on { background: var(--vc); color: #fff; }
+.vpick .chip.on i { background: #fff !important; }
+/* Wort-Links in Notizen */
+.ulink { color: #ffcc00; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 2px; font-weight: 600; }
+:root[data-theme="light"] .ulink { color: #b8860b; }
+/* Bearbeitbare Textfelder mit Links */
+[data-rte] { white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; outline: none; cursor: text; -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+[data-rte][data-single] { white-space: normal; }
+[data-rte]:empty::before { content: attr(data-ph); color: var(--faint); pointer-events: none; }
+[data-rte] .plink { -webkit-user-select: all; user-select: all; cursor: pointer; }
+[data-rte] .ulink { cursor: pointer; }
+.rte.field { min-height: 52px; line-height: 1.45; }
+.rte.te-title { font-size: 18px; }
+.rte.te-note { min-height: 110px; }
+.rte.pt-title { min-height: 1.35em; }
+.rte.pj-note { min-height: 1.5em; }
+.rte.pt-note { min-height: 24px; }
+.rte-hint { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); margin: 8px 4px 0; line-height: 1.35; }
+.rte-hint .ic { width: 14px; height: 14px; flex: none; color: #ffcc00; }
+/* Beim Verschieben von Habits stört der Knopf nicht */
+.addhabit { max-height: 90px; overflow: hidden; transition: opacity .2s, max-height .32s cubic-bezier(.3,.9,.3,1), margin .32s cubic-bezier(.3,.9,.3,1), padding .32s cubic-bezier(.3,.9,.3,1), border-width .32s; }
+.sorting .addhabit { opacity: 0; max-height: 0; margin-top: 0; margin-bottom: 0; padding-top: 0; padding-bottom: 0; border-width: 0; pointer-events: none; }
+/* Kleine Fenster mit Eingabefeld erscheinen oben – die Tastatur kann sie nie verdecken */
+.layer-sheet.atop { justify-content: flex-start; }
+.sheet.atop { margin: calc(var(--safe-top) + 8px) 10px 0; border-radius: 26px; animation: sheetTopIn .42s cubic-bezier(.2,1,.3,1); box-shadow: 0 18px 50px rgba(0,0,0,.45); }
+.sheet.atop .pbodyx { padding-bottom: 18px; }
+.sheet.atop .grab { display: none; }
+.layer-sheet.out .sheet.atop { animation: sheetTopOut .24s ease-in forwards; }
+@keyframes sheetTopIn { from { transform: translateY(-115%); } to { transform: none; } }
+@keyframes sheetTopOut { to { transform: translateY(-115%); opacity: .6; } }
+.linkpill { position: fixed; left: 50%; top: calc(var(--safe-top) + 10px); z-index: 500; transform: translate(-50%, -160%); opacity: 0; transition: transform .3s cubic-bezier(.2,1.2,.4,1), opacity .2s; display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; background: #ffcc00; color: #1b1a22; font-weight: 700; font-size: 15px; box-shadow: 0 10px 26px rgba(0,0,0,.35); pointer-events: none; }
+.linkpill.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+.linkpill .ic { width: 18px; height: 18px; }
+
+/* ---------- Schwebende Eingabeleiste (links neben dem Glas-Kreis) ---------- */
+.quickadd {
+  position: fixed; left: 44px; right: calc(18px + 54px + 10px); top: calc(100vh - var(--safe-bottom) - 58px); z-index: 21;
+  height: 44px; border-radius: 22px; display: flex; align-items: center;
+  background: rgba(38,37,48,.52); -webkit-backdrop-filter: blur(22px) saturate(190%); backdrop-filter: blur(22px) saturate(190%);
+  box-shadow: 0 12px 34px rgba(0,0,0,.38), 0 1px 0 rgba(255,255,255,.16) inset, 0 0 0 .5px rgba(255,255,255,.14) inset;
+  transition: opacity .28s, transform .5s cubic-bezier(.3,1.15,.45,1), left .4s cubic-bezier(.3,1.1,.45,1), right .4s cubic-bezier(.3,1.1,.45,1), top .34s cubic-bezier(.2,.85,.25,1);
+}
+:root[data-theme="light"] .quickadd { background: rgba(255,255,255,.58); box-shadow: 0 12px 30px rgba(0,0,0,.14), 0 1px 0 rgba(255,255,255,.9) inset, 0 0 0 .5px rgba(0,0,0,.08) inset; }
+.quickadd.hide { opacity: 0; transform: translateX(-30px) scale(.94); pointer-events: none; }
+.quickadd.up { left: 14px; right: 14px; }
+.quickadd.instant { transition: opacity .28s, transform .5s cubic-bezier(.3,1.15,.45,1); }
+#safeprobe { position: fixed; left: -99px; top: 0; width: 1px; height: env(safe-area-inset-bottom, 0px); pointer-events: none; visibility: hidden; }
+.quickadd .addin {
+  flex: 1; min-width: 0; height: 44px; line-height: 44px; padding: 0 18px; font-size: 16px; color: var(--text);
+  white-space: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; background: transparent; border: 0;
+}
+.quickadd .addin::-webkit-scrollbar { display: none; }
+.quickadd .addin:empty::before { color: var(--muted); }
+.quickadd .linkpop { bottom: calc(100% + 10px); }
+
+/* ---------- Glas-Optik für Knöpfe ---------- */
+:root { --glass: rgba(255,255,255,.075); --glass-hi: inset 0 1px 0 rgba(255,255,255,.15), inset 0 0 0 .5px rgba(255,255,255,.12); --glass-sh: 0 6px 18px rgba(0,0,0,.22); }
+:root[data-theme="light"] { --glass: rgba(255,255,255,.62); --glass-hi: inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 .5px rgba(0,0,0,.08); --glass-sh: 0 6px 16px rgba(0,0,0,.08); }
+.hbtn, .backbtn, .pillbtn:not(.primary), .roundbtn, .bigbtn.sec {
+  background: var(--glass); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: var(--glass-hi), var(--glass-sh);
+}
+.hbtn { border-radius: 50%; color: var(--text); }
+.backbtn { border-radius: 50%; }
+.vtoggle, .seg { background: var(--glass); box-shadow: var(--glass-hi); }
+.vtoggle button.on, .seg button.on { background: rgba(255,255,255,.14); box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 2px 8px rgba(0,0,0,.2); }
+:root[data-theme="light"] .vtoggle button.on, :root[data-theme="light"] .seg button.on { background: #fff; }
+.chipx, .restore, .hcheck:not(.done) { box-shadow: var(--glass-hi); }
+.bigbtn:not(.sec):not(.danger), .pillbtn.primary { box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -1px 0 rgba(0,0,0,.12), 0 8px 20px rgba(0,0,0,.2); }
+.bigbtn.danger { background: rgba(255,69,58,.08); box-shadow: var(--glass-hi); }
+.magic { background: rgba(74,140,255,.88); -webkit-backdrop-filter: blur(16px) saturate(180%); backdrop-filter: blur(16px) saturate(180%); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 0 0 .5px rgba(255,255,255,.3), 0 10px 26px rgba(40,100,255,.45); }

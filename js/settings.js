@@ -3,8 +3,64 @@
 
 const CHANGELOG = [
   {
+    v: '1.6.3', items: [
+      ['bolt', 'Eingabeleiste neu aufgebaut: Sie schwebt jetzt unabhängig von der App und richtet sich nur nach dem sichtbaren Bereich – direkt über der Tastatur, auch beim Scrollen.'],
+      ['monitor', 'Tastatur-Diagnose unter Einstellungen → Über NextUp.'],
+    ],
+  },
+  {
+    v: '1.6.2', items: [
+      ['bolt', 'Eingabeleiste: Position wird jetzt direkt an der Oberkante der Tastatur ausgerichtet. Verschwindet die Tastatur (z. B. beim Screenshot), fährt die Leiste wieder nach unten.'],
+    ],
+  },
+  {
+    v: '1.6.1', items: [
+      ['bolt', 'Eingabeleiste sitzt mit offener Tastatur jetzt direkt über der Tastatur statt zu hoch.'],
+      ['rows', 'Eingabeleiste kleiner und lässt die Tages-Reiter links frei.'],
+    ],
+  },
+  {
+    v: '1.6.0', items: [
+      ['rows', 'Neue Leiste unten: links die Eingabeleiste aus Glas, rechts der Glas-Kreis für die Reiter. Antippen des Kreises zeigt die Reiter, ein Tipp daneben klappt sie wieder ein.'],
+      ['bolt', 'Tastatur: Die Eingabeleiste fährt mit der Tastatur hoch, ohne dass die App verrutscht.'],
+      ['arrowR', 'In Projekten und anderen Seiten: von links nach rechts wischen geht zurück.'],
+      ['sparkles', 'Glas-Optik für alle Knöpfe.'],
+      ['database', 'Beispieldaten zum Ausprobieren – in den Einstellungen unter „Beispiele“ wieder entfernbar.'],
+    ],
+  },
+  {
+    v: '1.5.1', items: [
+      ['link', 'Links direkt in der Eingabeleiste: Beim Tippen ein Wort markieren und „Als Link“ wählen. Das Notizfeld im Todo ist weg.'],
+      ['rows', 'Untere Leiste: neuer Pfeil › zum Einklappen. Der ausgewählte Reiter sitzt jetzt mittig im Glas.'],
+      ['bolt', 'Tastatur: Die Eingabeleiste bleibt sichtbar und springt nicht mehr. Kleine Fenster mit Eingabefeld öffnen oben.'],
+      ['grip', 'Habits verschieben: „Neuer Habit“ klappt dabei ganz zusammen.'],
+    ],
+  },
+  {
+    v: '1.5.0', items: [
+      ['link', 'Links wie in Notizen: Wort markieren, „Als Link“ tippen, Adresse eingeben. Das Wort wird gelb und unterstrichen – die Adresse ist nie zu sehen. Ein Tipp öffnet die Website in Safari. Geht in Titeln und Notizen.'],
+      ['rows', 'Untere Leiste einklappen: Doppeltippen auf den aktiven Reiter macht sie zum Glas-Kreis. Kreis antippen blendet sie kurz ein, Doppeltippen hält sie offen.'],
+      ['columns', 'Reiter wechseln mit einem deutlichen Wisch nach links oder rechts.'],
+      ['bolt', 'Tastatur: Fenster mit Eingabefeld erscheinen direkt über der Tastatur – kein Springen mehr. Viele Fehler bei Notizen und Links behoben.'],
+      ['grip', 'Beim Verschieben von Habits wird „Neuer Habit“ kurz ausgeblendet.'],
+    ],
+  },
+  {
+    v: '1.4.0', items: [
+      ['grip', 'Habits umsortieren: lange drücken und ziehen.'],
+      ['palette', 'Mehrere Farben in einem Habit mit Legende – z. B. Training: Push rot, Pull blau, Beine grün.'],
+      ['link', 'Wort-Links in Notizen: Wort markieren, „Als Link“ tippen, Adresse eingeben. Gelb unterstrichen, öffnet die Website.'],
+      ['bolt', 'Tastatur: Neue Aufgaben weiter unten bleiben sichtbar; schließt du die Tastatur, klappt die Aufgabe wieder zu.'],
+    ],
+  },
+  {
+    v: '1.3.8', items: [
+      ['bolt', 'Tastatur: Die App bleibt, wie sie ist – nur die Eingabeleiste gleitet mit der Tastatur nach oben. Die untere Leiste bleibt stehen.'],
+    ],
+  },
+  {
     v: '1.3.7', items: [
-      ['bolt', 'Beim Öffnen der Tastatur springt nichts mehr auf und ab.'],
+      ['bolt', 'Tastatur-Verhalten überarbeitet.'],
     ],
   },
   {
@@ -94,11 +150,11 @@ function openSettings() {
           <button class="srow" data-act="set-import">${icon('upload')}<div class="lbl">Backup importieren<small>Ersetzt die aktuellen Daten</small></div>${icon('chevR', 'chev')}</button>
         </div>
         <p class="helper">Alles bleibt nur auf diesem Gerät gespeichert. Mach ab und zu ein Backup.</p>
-        <div class="slabel">Updates</div>
+        <div class="slabel">Beispiele</div>
         <div class="group">
-          <div class="srow">${icon('download')}<div class="lbl">Automatisch aktualisieren<small>Neue Versionen werden beim Öffnen installiert</small></div>${toggleHtml('set-autoupd', S.settings.autoUpdate)}</div>
-          <button class="srow" data-act="upd-check">${icon('reset')}<div class="lbl">Nach Updates suchen<small>Installiert: Version ${APP_VERSION}${UPD.status ? ' · ' + esc(UPD.status) : ''}</small></div>${icon('chevR', 'chev')}</button>
-          ${UPD.available || UPD.waiting ? `<button class="srow" data-act="upd-apply" style="color:var(--accent)">${icon('sparkles')}<div class="lbl">Update jetzt installieren${UPD.latest ? ' (' + UPD.latest + ')' : ''}<small>Die App startet kurz neu, deine Daten bleiben erhalten</small></div></button>` : ''}
+          ${hasDemo()
+            ? `<button class="srow danger" data-act="demo-remove">${icon('trash')}<div class="lbl">Beispiele entfernen<small>Löscht nur die Beispiel-Einträge, deine eigenen bleiben</small></div></button>`
+            : `<button class="srow" data-act="demo-add">${icon('sparkles')}<div class="lbl">Beispiele laden<small>Todos, Habits und Projekte zum Ausprobieren</small></div>${icon('chevR', 'chev')}</button>`}
         </div>
         <div class="slabel">App</div>
         <div class="group">
@@ -110,6 +166,12 @@ function openSettings() {
           <button class="srow" data-act="set-changelog">${icon('clockAlert')}<div class="lbl">Changelog</div>${icon('chevR', 'chev')}</button>
           <button class="srow" data-act="set-page" data-p="about">${icon('info')}<div class="lbl">Über NextUp</div>${icon('chevR', 'chev')}</button>
         </div>
+        <div class="slabel">Updates</div>
+        <div class="group">
+          <div class="srow">${icon('download')}<div class="lbl">Automatisch aktualisieren<small>Neue Versionen werden beim Öffnen installiert</small></div>${toggleHtml('set-autoupd', S.settings.autoUpdate)}</div>
+          <button class="srow" data-act="upd-check">${icon('reset')}<div class="lbl">Nach Updates suchen<small>Installiert: Version ${APP_VERSION}${UPD.status ? ' · ' + esc(UPD.status) : ''}</small></div>${icon('chevR', 'chev')}</button>
+          ${UPD.available || UPD.waiting ? `<button class="srow" data-act="upd-apply" style="color:var(--accent)">${icon('sparkles')}<div class="lbl">Update jetzt installieren${UPD.latest ? ' (' + UPD.latest + ')' : ''}<small>Die App startet kurz neu, deine Daten bleiben erhalten</small></div></button>` : ''}
+        </div>
         <div class="slabel">Gefahrenzone</div>
         <div class="group"><button class="srow danger" data-act="set-reset">${icon('trash')}<div class="lbl">Alle Daten löschen</div></button></div>
         <div class="madeby">mit <span class="heart">${icon('heartFill')}</span> gemacht von Kerem</div>`;
@@ -118,6 +180,7 @@ function openSettings() {
 }
 ACT['set-page'] = el => ({ general: pageGeneral, rules: pageRules, design: pageDesign, reminders: pageReminders, archived: pageArchived, about: pageAbout }[el.dataset.p])();
 ACT['set-changelog'] = () => openChangelog();
+CHG['set-kbdiag'] = el => { S.settings.kbDiag = el.checked; save(); kbDiag(); };
 CHG['set-autoupd'] = el => { S.settings.autoUpdate = el.checked; save(); toast(el.checked ? 'Updates werden automatisch installiert' : 'Automatische Updates aus'); if (el.checked && UPD.waiting) applyUpdate(); };
 ACT['upd-check'] = () => checkForUpdate();
 ACT['upd-apply'] = () => applyUpdate();
@@ -277,13 +340,14 @@ function pageAbout() {
     render(body) {
       const st = achievementStats();
       body.innerHTML = `<div style="text-align:center;padding:30px 10px 10px"><img src="icons/icon-192.png" style="width:96px;height:96px;border-radius:24px;box-shadow:0 10px 30px rgba(0,0,0,.3)"><h2 style="font-size:28px;margin:18px 0 4px">NextUp</h2><div class="muted">Version ${APP_VERSION}</div></div>
+        <div class="group" style="margin-top:16px"><div class="srow">${icon('monitor')}<div class="lbl">Tastatur-Diagnose<small>Zeigt oben live die Messwerte – hilft beim Einstellen der Eingabeleiste</small></div>${toggleHtml('set-kbdiag', !!S.settings.kbDiag)}</div></div>
         <p class="helper strong" style="line-height:1.55;margin-top:20px">NextUp verbindet einen ruhigen Wochenplaner für Todos mit einem Habit-Tracker für Serien. Plane deine Woche, hake Gewohnheiten ab und schau zu, wie die Heatmap wächst.</p>
         <div class="slabel">Deine Zahlen</div>
         <div class="statlist">
           <div class="statrow">${icon('checkCircle')}Todos erledigt<b>${st.done}</b></div>
           <div class="statrow">${icon('flame')}Habit-Check-ins<b>${st.checkins}</b></div>
           <div class="statrow">${icon('focus')}Fokus-Minuten<b>${st.focusMin}</b></div>
-          <div class="statrow">${icon('monitor')}Anzeige<b style="font-size:12px;font-weight:500">${innerHeight}/${(() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;height:100vh;width:0'; document.body.appendChild(d); const h = d.offsetHeight; d.remove(); return h; })()}/${screen.height} · ${$('#app').offsetHeight} pt${isStandalone() ? ' · Home-App' : ' · Browser'}</b></div>
+          <div class="statrow">${icon('monitor')}Anzeige<b style="font-size:12px;font-weight:500">${innerHeight}/${(() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;height:100vh;width:0'; document.body.appendChild(d); const h = d.offsetHeight; d.remove(); return h; })()}/${screen.height} · ${$('#app').offsetHeight} pt${isStandalone() ? ' · Home-App' : ' · Browser'} · Tastatur ${KB.guess || '–'} · vv ${window.visualViewport ? Math.round(visualViewport.height) + '+' + Math.round(visualViewport.offsetTop) : '–'}/${Math.round(KB.vmax)}</b></div>
           <div class="statrow">${icon('database')}Speicher belegt<b>${(() => { try { return Math.round((localStorage.getItem(STORE_KEY) || '').length / 1024); } catch (e) { return 0; } })()} KB</b></div>
         </div>
         <p class="helper" style="text-align:center;margin-top:28px">Gebaut für Kerem · läuft offline · keine Tracker, keine Konten</p>`;

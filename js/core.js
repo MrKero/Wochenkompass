@@ -1,7 +1,7 @@
 /* ============ NextUp – Kern: Daten, Datum, Icons, UI-Bausteine ============ */
 'use strict';
 
-const APP_VERSION = '1.3.7';
+const APP_VERSION = '1.6.3';
 const STORE_KEY = 'nextup.v1';
 const OLD_STORE_KEY = 'tagwerk.v1'; // ältere Speicherstelle – wird beim ersten Start übernommen
 
@@ -257,6 +257,8 @@ Object.assign(ICONS, {
   heading: '<path d="M6 4v16M18 4v16M6 12h12"/>',
   dot: '<circle cx="12" cy="12" r="3.2" fill="currentColor"/>',
   projects: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5h5" /><path d="M12 12 8.5 15.5"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  circleFill: '<circle cx="12" cy="12" r="8" fill="currentColor" stroke="none"/>',
   heartFill: '<path fill="currentColor" stroke="none" d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
 });
 function icon(name, cls = '') { return `<svg class="ic ${cls}" viewBox="0 0 24 24">${ICONS[name] || ICONS.star}</svg>`; }
@@ -286,6 +288,13 @@ function syncAttrs(a, b) {
 }
 function patchNode(a, b) {
   if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+  if (a.hasAttribute && a.hasAttribute('data-rte')) {
+    // Bearbeitbares Textfeld: während der Eingabe nie anfassen
+    if (document.activeElement === a) return;
+    syncAttrs(a, b);
+    if (rteGet(a) !== rteGet(b)) a.innerHTML = b.innerHTML;
+    return;
+  }
   syncAttrs(a, b);
   const tag = a.tagName;
   if (tag === 'INPUT') {
@@ -357,7 +366,7 @@ function defaults() {
       autoCarry: false, habitsInDay: true, theme: 'system', palette: 'salbei',
       customPalette: ['#2b4162', '#385f71', '#f5f0f6', '#d7b377', '#8f754f'], font: 'serif',
       weekView: 'pages', habitView: 'week', summaryOpen: true, lastTab: 'week', habitFilter: 'Alle',
-      focusMin: 25, autoUpdate: true,
+      focusMin: 25, autoUpdate: true, navMini: false,
     },
     todos: [], rules: [], habits: [], logs: {}, projects: [], headings: [], pnotes: [], areas: [], focusLog: [], focus: null, seenVersion: null,
   };
@@ -485,13 +494,54 @@ function closeLayer(obj) {
   LAYERS.splice(i, 1);
   obj.el.classList.add('out');
   if (obj.onClose) obj.onClose();
-  document.activeElement && document.activeElement.blur && document.activeElement.blur();
+  const a = document.activeElement; if (a && a.blur && obj.el.contains(a)) a.blur();
   setTimeout(() => obj.el.remove(), 280);
 }
 function closeTopLayer() { if (LAYERS.length) closeLayer(LAYERS[LAYERS.length - 1]); }
 function refreshLayers() { LAYERS.forEach(l => { if (l.refresh) l.refresh(); }); }
 
 /* Vollbild-Seite (z. B. Einstellungen, Details) */
+/* Wisch von links nach rechts: Seite schließen (zurück) – folgt dem Finger */
+function attachSwipeBack(el, obj) {
+  let g = null;
+  const EX = 'input, textarea, [data-rte], .heat, .catchips, .badges, .icats, .lifted, .seg, .vtoggle, .hstrip, [data-noswipe]';
+  const back = d => {
+    el.animate([{ transform: `translate3d(${d}px,0,0)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.3,1.25,.5,1)' });
+    el.style.transform = ''; el.style.boxShadow = '';
+  };
+  el.addEventListener('touchstart', e => {
+    g = null;
+    if (e.touches.length !== 1 || LAYERS[LAYERS.length - 1] !== obj || e.target.closest(EX)) return;
+    if (typeof SORT !== 'undefined' && SORT && (SORT.lifted || SORT.external)) return;
+    const t = e.touches[0]; g = { x: t.clientX, y: t.clientY, lock: null, dx: 0, hist: [] };
+  }, { passive: true });
+  el.addEventListener('touchmove', e => {
+    if (!g) return;
+    if (typeof SORT !== 'undefined' && SORT && (SORT.lifted || SORT.external)) { if (g.lock === 'x') back(g.dx); g = null; return; }
+    const t = e.touches[0]; const dx = t.clientX - g.x, dy = t.clientY - g.y;
+    if (!g.lock) {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      g.lock = dx > 0 && Math.abs(dx) > Math.abs(dy) * 1.5 ? 'x' : 'y';
+      if (g.lock === 'y') { g = null; return; }
+      g.x0 = t.clientX;
+    }
+    e.preventDefault();
+    const d = Math.max(0, t.clientX - g.x0); g.dx = d;
+    g.hist.push([t.clientX, performance.now()]); if (g.hist.length > 5) g.hist.shift();
+    el.style.transform = `translate3d(${d}px,0,0)`; el.style.boxShadow = '-14px 0 34px rgba(0,0,0,.35)';
+  }, { passive: false });
+  const end = () => {
+    if (!g || g.lock !== 'x') { g = null; return; }
+    const h = g.hist; let v = 0; if (h.length > 1) v = (h[h.length - 1][0] - h[0][0]) / Math.max(1, h[h.length - 1][1] - h[0][1]);
+    const d = g.dx, w = el.offsetWidth || innerWidth; g = null;
+    suppressNextClick();
+    if (d > w * .3 || (v > .45 && d > 40)) {
+      el.animate([{ transform: `translate3d(${d}px,0,0)` }, { transform: `translate3d(${w}px,0,0)` }], { duration: 200, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards' })
+        .onfinish = () => { el.style.animation = 'none'; el.style.transform = `translate3d(${w}px,0,0)`; closeLayer(obj); haptic(); };
+    } else back(d);
+  };
+  el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
+}
 function openPage({ title = '', render, right = '', left = null, onClose }) {
   const el = document.createElement('div'); el.className = 'layer-page';
   el.innerHTML = `<div class="ph">${left !== null ? left : `<button class="backbtn" data-act="layer-close">${icon('chevL', 'lg')}</button>`}<div class="title">${esc(title)}</div>${right || '<div class="spacer"></div>'}</div><div class="pbodyx"></div>`;
@@ -499,22 +549,27 @@ function openPage({ title = '', render, right = '', left = null, onClose }) {
   const obj = { onClose, body, setTitle: t => { el.querySelector('.title').textContent = t; } };
   obj.refresh = () => { const st = body.scrollTop; render(body, obj); body.scrollTop = st; };
   pushLayer(el, obj); render(body, obj);
+  attachSwipeBack(el, obj);
   return obj;
 }
 /* Bottom-Sheet */
-function openSheet({ title = '', titleLeft = false, render, leftLabel = 'Schließen', rightLabel = null, onSave, full = true, onClose, grab = false }) {
+function openSheet({ title = '', titleLeft = false, render, leftLabel = 'Schließen', rightLabel = null, onSave, full = true, onClose, grab = false, atop = false }) {
   const el = document.createElement('div'); el.className = 'layer-sheet';
   el.innerHTML = `<div class="backdrop" data-act="layer-close"></div><div class="sheet ${full ? 'full' : ''}">${grab ? '<div class="grab"></div>' : ''}<div class="ph">${leftLabel ? `<button class="pillbtn" data-act="layer-close">${esc(leftLabel)}</button>` : (titleLeft ? '' : '<div class="spacer"></div>')}<div class="title ${titleLeft ? 'left' : ''}">${esc(title)}</div>${rightLabel ? `<button class="pillbtn" data-role="save">${esc(rightLabel)}</button>` : '<div class="spacer"></div>'}</div><div class="pbodyx"></div></div>`;
   const body = el.querySelector('.pbodyx');
   const obj = { onClose, body };
   if (rightLabel) el.querySelector('[data-role=save]').onclick = () => { if (onSave && onSave(body, obj) === false) return; closeLayer(obj); };
-  pushLayer(el, obj); render(body, obj);
-  // Wischen nach unten am Kopf schließt das Sheet
   const sh = el.querySelector('.sheet'), ph = el.querySelector('.ph');
-  let sy = null;
+  // Kleine Fenster mit Eingabefeld oben öffnen: so kann die Tastatur nichts verdecken und nichts springt
+  const top = !full && (atop || /\b(text|url|number|search|email)\b/.test(Array.from(el.querySelectorAll('input')).map(i => i.type).join(' ')));
+  if (top) { el.classList.add('atop'); sh.classList.add('atop'); }
+  pushLayer(el, obj); render(body, obj);
+  if (!top && !full && body.querySelector('input[type=text], input[type=url], input[type=number], input:not([type]), textarea, [data-rte]')) { el.classList.add('atop'); sh.classList.add('atop'); }
+  // Wischen am Kopf (nach unten bzw. oben bei Fenstern oben) schließt das Sheet
+  let sy = null; const dirOf = () => sh.classList.contains('atop') ? -1 : 1;
   ph.addEventListener('touchstart', e => { sy = e.touches[0].clientY; }, { passive: true });
-  ph.addEventListener('touchmove', e => { if (sy === null) return; const dy = e.touches[0].clientY - sy; if (dy > 0) sh.style.transform = `translateY(${dy}px)`; }, { passive: true });
-  ph.addEventListener('touchend', e => { if (sy === null) return; const dy = e.changedTouches[0].clientY - sy; sy = null; if (dy > 110) closeLayer(obj); else sh.style.transform = ''; });
+  ph.addEventListener('touchmove', e => { if (sy === null) return; const dy = (e.touches[0].clientY - sy) * dirOf(); if (dy > 0) sh.style.transform = `translateY(${dy * dirOf()}px)`; }, { passive: true });
+  ph.addEventListener('touchend', e => { if (sy === null) return; const dy = (e.changedTouches[0].clientY - sy) * dirOf(); sy = null; if (dy > 90) closeLayer(obj); else sh.style.transform = ''; });
   return obj;
 }
 ACT['layer-close'] = el => { const lay = LAYERS.find(l => l.el.contains(el)); if (lay) closeLayer(lay); };
@@ -522,7 +577,7 @@ ACT['layer-close'] = el => { const lay = LAYERS.find(l => l.el.contains(el)); if
 /* Kontextmenü: items = [{label, icon, act:fn, danger, sep}] */
 function openMenu(anchorEl, items, header) {
   const el = document.createElement('div'); el.className = 'layer-menu';
-  el.innerHTML = `<div class="backdrop"></div><div class="menu">${header ? `<div class="mh">${esc(header)}</div>` : ''}${items.map((it, i) => it.sep ? '<hr>' : `<button data-i="${i}" class="${it.danger ? 'danger' : ''}">${icon(it.icon || 'circle')}<span>${esc(it.label)}</span></button>`).join('')}</div>`;
+  el.innerHTML = `<div class="backdrop"></div><div class="menu">${header ? `<div class="mh">${esc(header)}</div>` : ''}${items.map((it, i) => it.sep ? '<hr>' : `<button data-i="${i}" class="${it.danger ? 'danger' : ''}">${it.color ? icon(it.icon || 'circleFill').replace('class="ic', 'style="color:' + it.color + '" class="ic') : icon(it.icon || 'circle')}<span>${esc(it.label)}</span></button>`).join('')}</div>`;
   const obj = {};
   pushLayer(el, obj);
   const menu = el.querySelector('.menu');
@@ -548,10 +603,11 @@ function openMenu(anchorEl, items, header) {
 /* Kleiner Dialog mit Eingabe */
 function promptSheet({ title, label, value = '', type = 'text', placeholder = '', onOk, okLabel = 'Speichern', extra = '' }) {
   openSheet({
-    title, full: false, rightLabel: okLabel, grab: true,
+    title, full: false, rightLabel: okLabel, grab: true, atop: /^(text|number|url)$/.test(type),
     render(body) {
-      body.innerHTML = `${label ? `<div class="helper strong" style="margin:4px 4px 10px">${esc(label)}</div>` : ''}<input class="field" type="${type}" value="${esc(value)}" placeholder="${esc(placeholder)}">${extra}`;
-      setTimeout(() => { const i = body.querySelector('input'); if (type === 'text' || type === 'number') i.focus(); }, 350);
+      body.innerHTML = `${label ? `<div class="helper strong" style="margin:4px 4px 10px">${esc(label)}</div>` : ''}<input class="field" type="${type}" value="${esc(value)}" placeholder="${esc(placeholder)}" ${type === 'url' ? 'autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url"' : ''}>${extra}`;
+      const i = body.querySelector('input');
+      if (/^(text|number|url)$/.test(type)) focusField(i); // direkt, damit iOS die Tastatur öffnet
     },
     onSave(body) { return onOk(body.querySelector('input').value, body); },
   });

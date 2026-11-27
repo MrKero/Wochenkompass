@@ -1,10 +1,10 @@
 /* NextUp – Service Worker: hält die App offline bereit und steuert Updates.
    Bei jedem Update VERSION erhöhen (muss zu APP_VERSION in js/core.js passen). */
-const VERSION = '1.3.7';
+const VERSION = '1.6.3';
 const CACHE = 'nextup-v' + VERSION;
 const FILES = [
   './', './index.html', './styles.css', './manifest.webmanifest',
-  './js/core.js', './js/sortable.js', './js/links.js', './js/week.js', './js/habits.js', './js/projects.js', './js/settings.js', './js/app.js',
+  './js/core.js', './js/sortable.js', './js/links.js', './js/rte.js', './js/week.js', './js/habits.js', './js/projects.js', './js/settings.js', './js/demo.js', './js/app.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
 ];
 // Neue Version laden – aktiviert wird sie erst, wenn die App es erlaubt (automatisch oder per Knopf)

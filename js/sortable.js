@@ -59,6 +59,7 @@ function makeSortable(container, opts) {
 function beginDrag(st) {
   st.dragging = true;
   const el = st.el, o = st.opts;
+  st.container.classList.add('sorting');
   const r = el.getBoundingClientRect();
   st.group = [];
   if (o.isHead && o.isHead(el)) {
@@ -117,7 +118,7 @@ function endDrag(st) {
   a.onfinish = () => {
     ph.parentNode.insertBefore(el, ph); el.style.display = ''; el.classList.remove('lifted');
     let after = el; st.group.forEach(n => { after.after(n); n.style.display = ''; after = n; });
-    ph.remove(); g.remove(); haptic();
+    ph.remove(); g.remove(); haptic(); st.container.classList.remove('sorting');
     if (st.opts.onDrop) st.opts.onDrop(el);
   };
 }

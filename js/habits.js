@@ -45,6 +45,14 @@ function isPartial(h, d) {
 }
 function isSlip(h, d) { if (h.type !== 'quit') return false; const l = hlog(h, d); return !!(l && l.v > 0); }
 function tagWord(n) { return n === 1 ? 'Tag' : 'Tage'; }
+/* Varianten: verschiedene Farben innerhalb eines Habits (z. B. Training: Push rot, Pull blau, Beine grün) */
+function variants(h) { return (h.variants || []).filter(x => x && x.name); }
+function variantOf(h, d) { const l = hlog(h, d); return l && l.c ? variants(h).find(x => x.id === l.c) : null; }
+function dayColor(h, d) { const v = variantOf(h, d); return v ? v.color : h.color; }
+function legendHtml(h, counts) {
+  const vs = variants(h); if (!vs.length) return '';
+  return `<div class="hlegend">${vs.map(x => `<span><i style="background:${x.color}"></i>${esc(x.name)}${counts ? ` <b>${counts[x.id] || 0}</b>` : ''}</span>`).join('')}</div>`;
+}
 
 function streakInfo(h) {
   const td = D.today(); const start = habitStart(h);
@@ -112,11 +120,17 @@ function renderHabits(view) {
   const hv = $('#hview');
   if (hv) morphInto(hv, html);
   else view.innerHTML = `<div class="hview fadein" id="hview">${html}</div>`;
+  // Reihenfolge ändern: lange drücken und ziehen (ohne Ziehen öffnet sich das Menü)
+  makeSortable($('#hview'), {
+    item: '.hcard', canStart: (el, e) => !e.target.closest('.hcheck'),
+    onMenu: el => habitMenu(el, findHabit(el.dataset.id)),
+    onDrop: () => { $$('#hview .hcard').forEach((el, i) => { const h = findHabit(el.dataset.id); if (h) h.order = i + 1; }); save(); App.refresh(); },
+  });
 }
 
 function habitCardHtml(h) {
   const td = D.today(); const c = h.color; const l = hlog(h, td); const v = l ? l.v || 0 : 0;
-  const done = isDone(h, td); const si = streakInfo(h);
+  const done = isDone(h, td); const si = streakInfo(h); const dc = dayColor(h, td);
   let sub;
   if (h.type === 'quit') sub = `${icon('shield')}${si.cur} ${tagWord(si.cur)} durchgehalten`;
   else {
@@ -130,17 +144,17 @@ function habitCardHtml(h) {
     btn = `<button class="hcheck done" style="background:${slip ? 'var(--danger)' : c}" data-act="habit-check" data-id="${h.id}" data-nolp>${icon(slip ? 'x' : 'shield')}</button>`;
   } else if (h.tracking === 'count') {
     const g = Math.max(1, h.goalPerDay || 1);
-    btn = `<button class="hcheck ${done ? 'done' : ''}" style="${done ? 'background:' + c : ''}" data-act="habit-check" data-id="${h.id}" data-nolp>${done ? '' : `<span class="fill" style="background:${c};height:${Math.min(100, v / g * 100)}%"></span>`}${done ? icon('check') : icon('plus')}<span>${v}/${g}</span></button>`;
+    btn = `<button class="hcheck ${done ? 'done' : ''}" style="${done ? 'background:' + dc : ''}" data-act="habit-check" data-id="${h.id}" data-nolp>${done ? '' : `<span class="fill" style="background:${dc};height:${Math.min(100, v / g * 100)}%"></span>`}${done ? icon('check') : icon('plus')}<span>${v}/${g}</span></button>`;
   } else if (h.tracking === 'value') {
-    btn = `<button class="hcheck ${done ? 'done' : ''}" style="${done ? 'background:' + c : ''}" data-act="habit-check" data-id="${h.id}" data-nolp>${done ? icon('check') : icon('plus')}${v ? `<span>${valueText(h, v)}</span>` : ''}</button>`;
+    btn = `<button class="hcheck ${done ? 'done' : ''}" style="${done ? 'background:' + dc : ''}" data-act="habit-check" data-id="${h.id}" data-nolp>${done ? icon('check') : icon('plus')}${v ? `<span>${valueText(h, v)}</span>` : ''}</button>`;
   } else {
-    btn = `<button class="hcheck ${done ? 'done' : ''}" style="${done ? 'background:' + c : ''}" data-act="habit-check" data-id="${h.id}" data-nolp>${icon('check')}</button>`;
+    btn = `<button class="hcheck ${done ? 'done' : ''}" style="${done ? 'background:' + dc : ''}" data-act="habit-check" data-id="${h.id}" data-nolp>${icon('check')}</button>`;
   }
   const body = S.settings.habitView === 'heat' ? cardHeatHtml(h, 15) : stripHtml(h);
-  return `<div class="hcard" style="--hc:${c}" data-lp="habit" data-id="${h.id}" data-key="${h.id}">
+  return `<div class="hcard" style="--hc:${c}" data-id="${h.id}" data-key="${h.id}">
     <div class="main" data-act="habit-open" data-id="${h.id}">
       <div class="ttl"><div class="hicon" style="background:${alpha(c, .16)};color:${c}">${icon(h.icon)}</div><div style="min-width:0"><div class="name">${esc(h.title)}</div><div class="hsub">${sub}</div></div></div>
-      ${body}
+      ${body}${legendHtml(h)}
     </div>${btn}</div>`;
 }
 function stripHtml(h) {
@@ -150,7 +164,7 @@ function stripHtml(h) {
     const d = D.add(ws, i);
     a += `<div class="dn ${d === td ? 'today' : ''}">${WD_SHORT[i]}</div>`;
     const cls = d > td ? 'future' : isSlip(h, d) ? 'slip' : isDone(h, d) ? 'done' : isPartial(h, d) ? 'part' : '';
-    b += `<div class="dd ${cls}">${D.parse(d).getDate()}</div>`;
+    b += `<div class="dd ${cls}"${cls === 'done' || cls === 'part' ? ` style="--hc:${dayColor(h, d)}"` : ''}>${D.parse(d).getDate()}</div>`;
   }
   return `<div class="wstrip">${a}${b}</div>`;
 }
@@ -160,7 +174,7 @@ function cardHeatHtml(h, weeks) {
   for (let w = 0; w < weeks; w++) for (let i = 0; i < 7; i++) {
     const d = D.add(start, w * 7 + i);
     if (d > td) { cells += '<i class="c f"></i>'; continue; }
-    const bg = isSlip(h, d) ? 'var(--danger)' : isDone(h, d) ? h.color : isPartial(h, d) ? alpha(h.color, .45) : '';
+    const bg = isSlip(h, d) ? 'var(--danger)' : isDone(h, d) ? dayColor(h, d) : isPartial(h, d) ? alpha(dayColor(h, d), .45) : '';
     cells += `<i class="c" ${bg ? `style="background:${bg}"` : ''}></i>`;
   }
   return `<div class="mheat-wrap"><div class="mheat-days">${WD_SHORT.map(w => `<span>${w}</span>`).join('')}</div><div class="mheat" style="flex:1;grid-template-columns:repeat(${weeks},1fr)">${cells}</div></div>`;
@@ -173,12 +187,12 @@ function habitsForDayHtml(d) {
   return `<div class="sect-label"><span class="bar"></span>Habits</div><div class="dhabits">${hs.map(h => {
     const done = isDone(h, d); const fut = d > td; const l = hlog(h, d);
     const st = h.tracking !== 'check' ? `<span class="st">${valueText(h, l ? l.v : 0)}</span>` : '';
-    return `<button data-key="dh${h.id}" class="dhabit ${done ? 'done' : ''} ${fut ? 'disabled' : ''}" style="${done ? 'background:' + h.color : ''}" data-act="dh-toggle" data-id="${h.id}" data-date="${d}" ${fut ? 'disabled' : ''}><span class="hi" style="background:${done ? 'rgba(255,255,255,.22)' : alpha(h.color, .16)};color:${done ? '#fff' : h.color}">${icon(done ? 'check' : h.icon)}</span><span class="nm">${esc(h.title)}</span>${st}</button>`;
+    return `<button data-key="dh${h.id}" class="dhabit ${done ? 'done' : ''} ${fut ? 'disabled' : ''}" style="${done ? 'background:' + dayColor(h, d) : ''}" data-act="dh-toggle" data-id="${h.id}" data-date="${d}" ${fut ? 'disabled' : ''}><span class="hi" style="background:${done ? 'rgba(255,255,255,.22)' : alpha(h.color, .16)};color:${done ? '#fff' : h.color}">${icon(done ? 'check' : h.icon)}</span><span class="nm">${esc(h.title)}</span>${st}</button>`;
   }).join('')}</div>`;
 }
 
 /* ---------- Check-ins ---------- */
-function habitCheck(h, d, el) {
+function habitCheck(h, d, el, opts = {}) {
   if (d > D.today()) return;
   const before = isDone(h, d); const bestBefore = streakInfo(h).best;
   const l = hlog(h, d);
@@ -192,17 +206,22 @@ function habitCheck(h, d, el) {
       return;
     }
   } else if (h.tracking === 'value') { openHabitDay(h, d); return; }
+  else if (variants(h).length && !(l && l.v > 0) && !opts.variant) {
+    // Erst die Variante wählen (z. B. Push, Pull, Beine)
+    openMenu(el, variants(h).map(x => ({ label: x.name, color: x.color, act: () => habitCheck(h, d, el, { variant: x.id }) })), `${h.title} – welche Variante?`);
+    return;
+  }
   else if (h.tracking === 'count') {
     const v = (l ? l.v || 0 : 0) + 1;
-    setHlog(h, d, { v, t: Date.now(), note: l ? l.note || '' : '' });
+    setHlog(h, d, { v, t: Date.now(), note: l ? l.note || '' : '', c: opts.variant || (l && l.c) || null });
   } else {
     if (before) setHlog(h, d, l && l.note ? { v: 0, t: l.t, note: l.note } : null);
-    else setHlog(h, d, { v: 1, t: Date.now(), note: l ? l.note || '' : '' });
+    else setHlog(h, d, { v: 1, t: Date.now(), note: l ? l.note || '' : '', c: opts.variant || null });
   }
   save(); pop(el);
   const after = isDone(h, d);
   if (!before && after) {
-    haptic(); if (el) burstAt(el, [h.color, '#ffffff', alpha(h.color, .6)]);
+    haptic(); if (el && el.isConnected) burstAt(el, [dayColor(h, d), '#ffffff', alpha(dayColor(h, d), .6)]);
     const bestAfter = streakInfo(h).best;
     const nb = BADGES.find(b => bestBefore < b.d && bestAfter >= b.d);
     if (nb) setTimeout(() => toast(`Neues Abzeichen: ${nb.n} 🔥`), 500);
@@ -270,7 +289,7 @@ function deleteHabit(h) {
 function openHabitDay(h, date) {
   const orig = date; let d = date;
   const l = hlog(h, d) || {};
-  let v = l.v || 0;
+  let v = l.v || 0; let vc = l.c || null;
   const timeStr = l.t ? new Date(l.t).toTimeString().slice(0, 5) : new Date().toTimeString().slice(0, 5);
   openSheet({
     title: 'Tag & Notiz', full: false, rightLabel: 'Speichern', grab: true,
@@ -286,12 +305,14 @@ function openHabitDay(h, date) {
         <div class="group">
           <div class="srow">${icon('calendar')}<div class="lbl">Datum</div><input type="date" id="hd-date" value="${d}" max="${D.today()}"></div>
           ${ctrl()}
+          ${variants(h).length && h.type !== 'quit' ? `<div class="srow" style="flex-wrap:wrap">${icon('palette')}<div class="lbl">Variante</div><div class="vpick">${variants(h).map(x => `<button class="chip ${vc === x.id ? 'on' : ''}" data-act="hd-var" data-v="${x.id}" style="--vc:${x.color}"><i style="background:${x.color}"></i>${esc(x.name)}</button>`).join('')}</div></div>` : ''}
           <div class="srow">${icon('clock')}<div class="lbl">Uhrzeit</div><input type="time" id="hd-time" value="${timeStr}"></div>
         </div>
         <div class="slabel">Notiz</div>
         <textarea class="field" id="hd-note" placeholder="Wie lief es?" style="min-height:90px">${esc(l.note || '')}</textarea>
         ${hlog(h, orig) ? `<div style="height:14px"></div><button class="bigbtn danger" data-act="hd-del">${icon('trash')}Eintrag löschen</button>` : ''}`;
       CHG['hd-v'] = el => { v = el.checked ? 1 : 0; };
+      ACT['hd-var'] = el => { vc = vc === el.dataset.v ? null : el.dataset.v; $$('[data-act=hd-var]', body).forEach(b => b.classList.toggle('on', b.dataset.v === vc)); if (vc && h.tracking === 'check' && !v) { v = 1; const t = $('[data-chg=hd-v]', body); if (t) t.checked = true; } };
       ACT['hd-step'] = el => { v = Math.max(0, v + (+el.dataset.s)); $('#hd-cnt', body).textContent = v; };
       ACT['hd-del'] = () => { setHlog(h, orig, null); save(); closeLayer(obj); App.refresh(); refreshLayers(); toast('Eintrag gelöscht'); };
     },
@@ -304,7 +325,7 @@ function openHabitDay(h, date) {
       const dt = D.parse(d); dt.setHours(hh, mm, 0, 0);
       const wasDone = isDone(h, d);
       if (d !== orig) setHlog(h, orig, null);
-      setHlog(h, d, v > 0 || note ? { v, t: dt.getTime(), note } : null);
+      setHlog(h, d, v > 0 || note ? { v, t: dt.getTime(), note, c: vc } : null);
       save();
       if (!wasDone && isDone(h, d) && h.type !== 'quit') { haptic(); confetti(innerWidth / 2, innerHeight / 2, [h.color, '#fff']); }
       App.refresh(); refreshLayers();
@@ -320,6 +341,7 @@ function openHabitEditor(id) {
     categories: [], reminders: [], goal: { target: 0, reward: '' }, start: D.today(),
   };
   dr.goal = dr.goal || { target: 0, reward: '' };
+  dr.variants = (dr.variants || []).map(x => Object.assign({}, x));
   const layer = openSheet({
     title: '', rightLabel: 'Speichern',
     render(body) {
@@ -351,6 +373,11 @@ function openHabitEditor(id) {
             </div>
             <p class="helper strong">${{ check: 'Einmal abhaken genügt für den Tag.', count: 'Tippe mehrmals am Tag – erreichst du das Ziel, ist der Tag geschafft.', value: 'Trage einen freien Wert ein, z. B. gelaufene Kilometer.' }[dr.tracking]}</p>`
           : `<div class="box"><div class="inline"><div class="lbl">Durchhalten seit</div><input type="date" id="he-start" value="${dr.start || D.today()}" max="${D.today()}" data-chg="he-start" style="background:var(--surface2);border:0;border-radius:10px;padding:8px 10px"></div></div>`}
+          ${dr.type === 'build' ? `<div class="box"><div class="bt">Farben & Legende <span class="n">${dr.variants.length}</span></div>
+            ${dr.variants.map((x, i) => `<div class="vrow"><label class="vcol" style="background:${x.color}"><input type="color" value="${x.color}" data-chg="he-var-col" data-i="${i}"></label><input class="vname" value="${esc(x.name)}" placeholder="Name, z. B. Push-Day" data-inp="he-var-name" data-i="${i}"><button data-act="he-var-del" data-i="${i}" style="color:var(--muted)">${icon('trash')}</button></div>`).join('')}
+            <button class="addinline" data-act="he-var-add" style="width:100%;padding:10px 0 2px"><span class="circbtn" style="background:var(--text);color:var(--bg)">${icon('plus')}</span><span style="font-size:17px">Variante hinzufügen</span></button>
+          </div>
+          <p class="helper strong">Mehrere Farben in einem Habit – z. B. Training: Push rot, Pull blau, Beine grün. Beim Abhaken wählst du die Variante, Kalender und Verlauf zeigen sie farbig mit Legende.</p>` : ''}
           <div class="box"><div class="bt">Kategorien</div>
             ${dr.categories.length ? `<div class="tagrow">${dr.categories.map((c, i) => `<span class="tag">${esc(c)}<button data-act="he-cat-del" data-i="${i}">${icon('x', 'sm')}</button></span>`).join('')}</div>` : ''}
             <div class="addinline"><input id="he-cat" placeholder="Kategorie hinzufügen" data-enter="he-cat-add" enterkeyhint="done"><button class="circbtn" data-act="he-cat-add">${icon('plus')}</button></div>
@@ -377,6 +404,10 @@ function openHabitEditor(id) {
       CHG['he-vgoal'] = el => { dr.valueGoal = parseFloat(el.value.replace(',', '.')) || 0; };
       CHG['he-gt'] = el => { dr.goal.target = parseInt(el.value) || 0; };
       CHG['he-gr'] = el => { dr.goal.reward = el.value; };
+      CHG['he-var-name'] = el => { dr.variants[+el.dataset.i].name = el.value; };
+      CHG['he-var-col'] = el => { dr.variants[+el.dataset.i].color = el.value; draw(); };
+      ACT['he-var-add'] = () => { const used = dr.variants.map(x => x.color); const col = HABIT_COLORS.find(c => !used.includes(c) && c !== dr.color) || HABIT_COLORS[dr.variants.length % HABIT_COLORS.length]; dr.variants.push({ id: uid(), name: '', color: col }); draw(); setTimeout(() => { const ins = $$('.vname', body); if (ins.length) ins[ins.length - 1].focus(); }, 30); };
+      ACT['he-var-del'] = el => { dr.variants.splice(+el.dataset.i, 1); draw(); };
       CHG['he-start'] = el => { dr.start = el.value || D.today(); };
       CHG['he-ccolor'] = el => { dr.color = el.value; draw(); };
       CHG['he-rem-time'] = el => { dr.reminders[+el.dataset.i].time = el.value; };
@@ -404,6 +435,7 @@ function openHabitEditor(id) {
     onSave() {
       if (!dr.title.trim()) { toast('Bitte gib einen Titel ein'); return false; }
       dr.title = cap(dr.title.trim()); dr.desc = dr.desc.trim();
+      dr.variants = dr.variants.filter(x => x.name.trim()).map(x => Object.assign(x, { name: x.name.trim() }));
       if (h) { Object.assign(h, dr); }
       else S.habits.push(Object.assign(dr, { id: uid(), createdAt: Date.now(), order: Date.now(), archived: false, start: dr.type === 'quit' ? dr.start : D.today() }));
       save(); App.refresh(); refreshLayers(); haptic();
@@ -437,7 +469,8 @@ function openHabitDetails(id) {
         html += `<div class="dcard"><h4>Ziel <span class="muted" style="font-size:16px;font-weight:400">${Math.min(dates.length, h.goal.target)}/${h.goal.target}</span></h4><div class="goalbar"><i style="width:${p * 100}%"></i></div><div class="muted" style="font-size:14px">${p >= 1 ? '🎉 Ziel erreicht!' : `Noch ${h.goal.target - dates.length} Check-ins`}${h.goal.reward ? ` · Belohnung: ${esc(h.goal.reward)}` : ''}</div></div>`;
       }
       // Aktivitätskarte
-      html += `<div class="dcard"><h4>Verlauf</h4>${cardHeatHtml(h, 15)}</div>`;
+      const vcounts = {}; dates.forEach(d => { const x = variantOf(h, d); if (x) vcounts[x.id] = (vcounts[x.id] || 0) + 1; });
+      html += `<div class="dcard"><h4>Verlauf</h4>${cardHeatHtml(h, 15)}${legendHtml(h, vcounts)}</div>`;
       // Kalender
       const [y, m] = month.split('-').map(Number);
       const first = `${month}-01`; const dim = new Date(y, m, 0).getDate(); const off = D.dow(first);
@@ -445,11 +478,11 @@ function openHabitDetails(id) {
       for (let i = 1; i <= dim; i++) {
         const d = `${month}-${String(i).padStart(2, '0')}`; const l = hlog(h, d);
         const cls = [d > td ? 'future' : '', isSlip(h, d) ? 'slip' : isDone(h, d) && !quit ? 'done' : '', quit && isDone(h, d) ? 'done' : '', isPartial(h, d) ? 'part' : '', d === td && !isDone(h, d) ? 'today' : '', l && l.note ? 'note' : ''].join(' ');
-        cal += `<button class="d ${cls}" data-act="hd-day" data-date="${d}" ${d > td ? 'disabled' : ''}>${i}</button>`;
+        cal += `<button class="d ${cls}" data-act="hd-day" data-date="${d}" ${d > td ? 'disabled' : ''}${variantOf(h, d) ? ` style="--hc:${dayColor(h, d)}"` : ''}>${i}</button>`;
       }
       const canNext = month < td.slice(0, 7);
       html += `<div class="dcard"><h4>Kalender</h4><div class="cal-nav"><button class="roundbtn" data-act="hd-month" data-s="-1" style="width:52px;height:52px;border-radius:16px;background:var(--bg)">${icon('chevL')}</button><div class="m">${MONTHS[m - 1]} ${y}</div><button class="roundbtn" data-act="hd-month" data-s="1" ${canNext ? '' : 'disabled'} style="width:52px;height:52px;border-radius:16px;background:var(--bg)">${icon('chevR')}</button></div><div class="cal">${cal}</div>
-        <p class="helper" style="margin-top:12px">${quit ? 'Tippe auf einen Tag, um einen Ausrutscher einzutragen oder zu entfernen.' : h.tracking === 'check' ? 'Tippe auf einen Tag zum Abhaken, halte gedrückt für Notizen.' : 'Tippe auf einen Tag, um den Wert einzutragen.'}</p></div>`;
+        ${legendHtml(h)}<p class="helper" style="margin-top:12px">${quit ? 'Tippe auf einen Tag, um einen Ausrutscher einzutragen oder zu entfernen.' : h.tracking === 'check' ? 'Tippe auf einen Tag zum Abhaken, halte gedrückt für Notizen.' : 'Tippe auf einen Tag, um den Wert einzutragen.'}</p></div>`;
       // Statistik
       const months = []; for (let i = 11; i >= 0; i--) { const dt = new Date(+td.slice(0, 4), +td.slice(5, 7) - 1 - i, 1); months.push(dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0')); }
       const mc = months.map(mm => dates.filter(d => d.startsWith(mm)).length); const mx = Math.max(1, ...mc);

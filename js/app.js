@@ -52,10 +52,22 @@ const App = {
     const hs = activeHabits(); const hd = hs.filter(h => isDone(h, td)).length;
     const pc = (S.projects || []).filter(p => !p.done).length;
     const nav = $('#bottomnav'); const first = !nav.firstChild;
+    const mini = !NAVUI.temp;
+    const ic = { week: 'calendar', habits: 'flame', projects: 'projects' }[App.tab];
     morphInto(nav, `<div class="navpill" id="navpill"><span class="navthumb" id="navthumb"></span>
       <button class="${App.tab === 'week' ? 'on' : ''}" data-act="nav" data-t="week">${icon('calendar')}<span>Woche</span>${s.total ? `<span class="cnt">${s.done}/${s.total}</span>` : ''}</button>
       <button class="${App.tab === 'habits' ? 'on' : ''}" data-act="nav" data-t="habits">${icon('flame')}<span>Habits</span>${hs.length ? `<span class="cnt">${hd}/${hs.length}</span>` : ''}</button>
-      <button class="${App.tab === 'projects' ? 'on' : ''}" data-act="nav" data-t="projects">${icon('projects')}<span>Projekte</span>${pc ? `<span class="cnt">${pc}</span>` : ''}</button></div>`, { flip: false, enter: false });
+      <button class="${App.tab === 'projects' ? 'on' : ''}" data-act="nav" data-t="projects">${icon('projects')}<span>Projekte</span>${pc ? `<span class="cnt">${pc}</span>` : ''}</button>
+      <button class="navfab" data-act="navfab" aria-label="Leiste einblenden">${icon(ic)}</button></div>`, { flip: false, enter: false });
+    const pill = $('#navpill');
+    // volle Breite = rechter Rand des letzten Knopfes + gleicher Innenabstand wie links
+    const btns = pill.querySelectorAll('button[data-t]'); const last = btns[btns.length - 1];
+    const full = last.offsetLeft + last.offsetWidth + 5;
+    if (first) { nav.style.transition = 'none'; pill.style.transition = 'none'; }
+    nav.style.setProperty('--fullw', full + 'px');
+    nav.classList.toggle('mini', mini);
+    if (typeof updateQuickAdd === 'function') updateQuickAdd();
+    if (first) { void nav.offsetWidth; nav.style.transition = ''; pill.style.transition = ''; }
     const place = () => {
       const on = $('#navpill button.on'), th = $('#navthumb'); if (!on || !th) return;
       if (first) th.style.transition = 'none';
@@ -87,9 +99,9 @@ const App = {
 
 /* ---------- Kopfzeilen-Aktionen ---------- */
 ACT.nav = el => {
-  const t = el.dataset.t; if (t === App.tab) return;
-  App.tab = t; S.settings.lastTab = t; save(); W.panelOpen = false; haptic(); App.render();
-  $('#view').firstElementChild && $('#view').firstElementChild.classList.add('fadein');
+  const t = el.dataset.t;
+  if (t !== App.tab) switchTab(t);
+  navCollapse(t === App.tab ? 150 : 420);
 };
 ACT['top-focus'] = () => openFocus(null);
 ACT['top-view'] = () => { S.settings.weekView = S.settings.weekView === 'pages' ? 'list' : 'pages'; save(); App.render(); };
@@ -130,31 +142,308 @@ function healViewport() {
 }
 function scheduleHeal() { [140, 450, 1000].forEach(t => setTimeout(healViewport, t)); }
 
-/* Tastatur: Die App schrumpft auf den sichtbaren Bereich und bleibt oben fest stehen.
-   Das Dokument selbst wird nie verschoben – so springt nichts auf und ab. */
-let lastVVH = 0;
-function syncViewport() {
-  const vv = window.visualViewport; const root = document.documentElement; const app = $('#app');
-  const kb = !!vv && Math.max(innerHeight, maxVH) - vv.height > 140;
-  if (scrollY || scrollX) scrollTo(0, 0);
-  if (kb) {
-    const h = Math.round(vv.height);
-    if (h === lastVVH && document.body.classList.contains('kb-open')) return;
-    lastVVH = h;
-    root.style.setProperty('--app-h', h + 'px'); app.style.top = '0px'; app.style.height = h + 'px'; app.style.bottom = 'auto';
-    $$('#layers > *').forEach(l => { l.style.top = '0px'; l.style.height = h + 'px'; l.style.bottom = 'auto'; });
-  } else {
-    lastVVH = 0;
-    root.style.removeProperty('--app-h'); app.style.top = ''; app.style.height = ''; app.style.bottom = '';
-    $$('#layers > *').forEach(l => { l.style.top = ''; l.style.height = ''; l.style.bottom = ''; });
-  }
-  document.body.classList.toggle('kb-open', kb);
+/* ---------- Tastatur ----------
+   Die App wird beim Tippen NICHT verkleinert. Die Tastatur legt sich darüber.
+   • Eingabeleisten unten (.addbar) gleiten mit der Tastatur nach oben – schon beim
+     Antippen, damit iOS selbst nichts mehr verschieben muss.
+   • Kleine Fenster mit Eingabefeld öffnen oben (siehe openSheet) – dort stört die Tastatur nie.
+   • Felder in Listen werden vor dem Fokussieren in den sichtbaren Bereich gebracht.
+   Solange ein Feld aktiv ist, wird nie „auf Verdacht“ wieder abgesenkt. */
+const IS_TOUCH_KB = IS_IOS;
+let KB = { h: 0, guess: 0, target: null, sc: null, scPad: '' };
+try { KB.guess = +localStorage.getItem('nextup.kbh4') || 0; } catch (e) { }
+function vvOff() { const vv = window.visualViewport; return vv ? Math.max(0, vv.offsetTop) : 0; }
+function appH() { return $('#app').offsetHeight || innerHeight; }
+function kbGuess() { return KB.h || KB.guess || Math.round(KB.vmax * .37); }
+/* Gemessene Tastaturhöhe (0, wenn iOS nichts verrät) */
+/* Volle sichtbare Höhe ohne Tastatur (gemerkt) – unabhängig von 100vh/innerHeight-Eigenheiten in der Home-App */
+KB.vmax = window.visualViewport ? visualViewport.height : innerHeight; KB.vw = window.visualViewport ? visualViewport.width : innerWidth;
+function kbHeight() {
+  const vv = window.visualViewport; if (!vv) return 0;
+  const h = Math.round(KB.vmax - vv.height);
+  return h > 120 && h < KB.vmax * .8 ? h : 0;
 }
-if (window.visualViewport) { visualViewport.addEventListener('resize', () => { syncViewport(); App.renderNav(); }); visualViewport.addEventListener('scroll', syncViewport); }
+/* Oberkante der Tastatur in Seiten-Koordinaten (wie getBoundingClientRect) */
+function kbTopY(kbh) {
+  const vv = window.visualViewport;
+  if (vv && KB.h) return vv.offsetTop + vv.height;      // gemessen: exakt
+  return vvOff() + KB.vmax - (kbh || kbGuess());         // geschätzt, bevor iOS etwas meldet
+}
+function isTextField(el) {
+  return !!(el && el.matches && (el.matches('[data-rte]') || el.matches('input:not([type=date]):not([type=time]):not([type=color]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]), textarea')));
+}
+function liftTargetFor(el) { return el && el.closest ? el.closest('.addbar') : null; }
+function setLift(t, px) {
+  if (t._lift === px) return;
+  t.classList.add('kb-lift');
+  t.style.translate = px ? `0 ${-px}px` : '';
+  t._lift = px;
+}
+function dropLift(t) {
+  if (!t) return;
+  t.style.translate = ''; t._lift = 0;
+  setTimeout(() => { if (KB.target !== t && !t._lift) t.classList.remove('kb-lift'); }, 380);
+}
+function liftAmount(t, kbh) {
+  const full = appH();
+  // Position ohne Hebung: aktuelle (ggf. gerade animierte) Verschiebung herausrechnen
+  const tr = (getComputedStyle(t).translate || '').split(/\s+/); const cur = tr.length > 1 ? parseFloat(tr[1]) || 0 : 0;
+  const bottom = t.getBoundingClientRect().bottom - cur;
+  // Oberkante der Tastatur in denselben Koordinaten wie getBoundingClientRect:
+  // verschiebt iOS die Ansicht (offsetTop), ist die App um genau diesen Wert nach unten ausgeglichen
+  return Math.max(0, Math.round(bottom - kbTopY(kbh) + 8));
+}
+function liftFor(el, kbh) {
+  const t = liftTargetFor(el); if (!t) return false;
+  if (KB.target && KB.target !== t) dropLift(KB.target);
+  KB.target = t; setLift(t, liftAmount(t, kbh));
+  return true;
+}
+/* Feld in einer scrollbaren Liste vor dem Fokussieren sichtbar machen (sofort, ohne iOS-Verschieben) */
+function revealField(el, kbh) {
+  const sc = scrollParent(el); if (!sc) return;
+  const full = appH(); kbh = kbh || kbGuess();
+  if (sc !== KB.sc) { if (KB.sc) KB.sc.style.paddingBottom = KB.scPad; KB.sc = sc; KB.scPad = sc.style.paddingBottom; }
+  sc.style.paddingBottom = (kbh + 60) + 'px';
+  const r = el.getBoundingClientRect(); const limit = kbTopY(kbh) - 24;
+  const card = el.closest('.ptodo.open');
+  const want = card ? Math.min(card.getBoundingClientRect().bottom, r.bottom + 140) : r.bottom + 16;
+  if (want > limit) sc.scrollTop += Math.min(want - limit, Math.max(0, r.top - 100));
+}
+function applyLift(kbh) {
+  const el = document.activeElement;
+  // Platzhalter-Feld aktiv (siehe smartFocus): das eigentliche Feld schon passend anheben
+  if (KB.proxy && el === KB.proxy) {
+    document.body.classList.add('kb-open');
+    if (KB.pending && liftTargetFor(KB.pending)) liftFor(KB.pending, kbh);
+    placeQA();
+    return;
+  }
+  if (el && el.closest && el.closest('#quickadd')) { document.body.classList.add('kb-open'); if (KB.target) { dropLift(KB.target); KB.target = null; } placeQA(); return; }
+  const editable = isTextField(el);
+  // Fokus wandert in ein Fenster oben (z. B. „Link hinzufügen“): Eingabeleiste bleibt, wo sie ist
+  if (editable && el.closest('.sheet.atop')) { document.body.classList.add('kb-open'); return; }
+  const t = editable ? liftTargetFor(el) : null;
+  if (KB.target && KB.target !== t) dropLift(KB.target);
+  if (KB.sc && !editable) { KB.sc.style.paddingBottom = KB.scPad; KB.sc = null; }
+  KB.target = t;
+  if (!editable) { document.body.classList.remove('kb-open'); placeQA(); return; }
+  document.body.classList.add('kb-open');
+  if (t) setLift(t, liftAmount(t, kbh));
+  else if (!el.closest('.sheet.atop')) {
+    const sc = scrollParent(el);
+    if (sc) {
+      if (sc !== KB.sc) { if (KB.sc) KB.sc.style.paddingBottom = KB.scPad; KB.sc = sc; KB.scPad = sc.style.paddingBottom; }
+      sc.style.paddingBottom = (kbh + 60) + 'px';
+      const r = el.getBoundingClientRect(); const limit = kbTopY(kbh) - 24;
+      const card = el.closest('.ptodo.open');
+      const want = card ? Math.min(card.getBoundingClientRect().bottom, r.bottom + 140) : r.bottom + 16;
+      if (want > limit) sc.scrollBy({ top: Math.min(want - limit, Math.max(0, r.top - 100)), behavior: 'smooth' });
+    }
+  }
+}
+function syncViewport(ev) {
+  if (scrollY || scrollX) scrollTo(0, 0);
+  const vv = window.visualViewport;
+  // Falls iOS die Ansicht trotzdem verschiebt: App sichtbar an Ort und Stelle halten
+  const off = vv ? Math.max(0, Math.round(vv.offsetTop)) : 0;
+  const tf = off ? `translate3d(0,${off}px,0)` : '';
+  const app = $('#app'); if (app.style.transform !== tf) app.style.transform = tf;
+  $$('#layers > *').forEach(l => { if (l.style.transform !== tf) l.style.transform = tf; });
+  const focused = isTextField(document.activeElement);
+  if (vv) {
+    // Drehen o. Ä.: Bezugshöhe neu bestimmen; ohne Tastatur die größte sichtbare Höhe merken
+    if (Math.abs(vv.width - KB.vw) > 20) { KB.vw = vv.width; KB.vmax = vv.height; }
+    else if (focused) KB.vmax = Math.max(KB.vmax, vv.height);
+    else if (vv.height > KB.vmax - 120) KB.vmax = vv.height;
+  }
+  const h = kbHeight();
+  // Tastatur wurde geschlossen: aufgeklappte Projekt-Aufgabe ebenfalls schließen
+  if (KB.h && !h && typeof P !== 'undefined' && P.page && P.openId && LAYERS[LAYERS.length - 1] === P.page) {
+    setTimeout(() => { if (P.openId && !isTextField(document.activeElement) && LAYERS[LAYERS.length - 1] === P.page) setOpen(null); }, 120);
+  }
+  placeQA(ev === 'scroll'); kbDiag();
+  if (h) {
+    const changed = Math.abs(h - KB.h) > 2 || Math.abs(off - (KB.off || 0)) > 2; KB.off = off;
+    KB.h = h; KB.guess = h; try { localStorage.setItem('nextup.kbh4', h); } catch (e) { }
+    if (changed && focused) applyLift(h);
+  } else if (KB.h && !focused) { KB.h = 0; applyLift(0); }
+  else if (KB.h && focused) {
+    // iOS meldet „keine Tastatur“, obwohl ein Feld aktiv ist: Tastatur wurde über ✓ geschlossen
+    KB.h = 0; document.activeElement.blur();
+  }
+}
+if (window.visualViewport) { visualViewport.addEventListener('resize', () => syncViewport('resize')); visualViewport.addEventListener('scroll', () => syncViewport('scroll')); }
 addEventListener('resize', () => { syncViewport(); App.renderNav(); });
-new MutationObserver(syncViewport).observe($('#layers'), { childList: true });
-document.addEventListener('focusout', () => setTimeout(syncViewport, 60));
-document.addEventListener('focusin', e => { if (e.target.matches && e.target.matches('input, textarea')) { scrollTo(0, 0); requestAnimationFrame(syncViewport); } });
+document.addEventListener('focusin', e => {
+  if (!isTextField(e.target) || !IS_TOUCH_KB) return;
+  applyLift(kbGuess());
+});
+document.addEventListener('focusout', () => setTimeout(() => {
+  if (!isTextField(document.activeElement)) applyLift(0);
+}, 40));
+/* ---------- Schwebende Eingabeleiste ----------
+   Sie liegt außerhalb der App (position: fixed) und wird nur aus dem sichtbaren Bereich
+   (visualViewport) positioniert: Oberkante sichtbar + sichtbare Höhe = Oberkante der Tastatur.
+   So hängt sie weder an der App-Höhe noch am Scrollen. */
+let SAFE_B = null;
+function safeBottom() {
+  if (SAFE_B === null) { let p = $('#safeprobe'); if (!p) { p = document.createElement('div'); p.id = 'safeprobe'; document.body.appendChild(p); } SAFE_B = p.offsetHeight || 0; }
+  return SAFE_B;
+}
+function qaUp() {
+  const a = document.activeElement, q = $('#qa-in');
+  return !!(q && (a === q || (KB.proxy && a === KB.proxy && KB.pending === q)));
+}
+function placeQA(instant) {
+  const qa = $('#quickadd'); if (!qa) return;
+  const vv = window.visualViewport;
+  const vTop = vv ? vv.offsetTop : 0, vH = vv ? vv.height : innerHeight;
+  const h = qa.offsetHeight || 44;
+  const up = qaUp();
+  let top;
+  if (up && KB.h) top = vTop + vH - h - 8;                                   // Tastatur gemessen: direkt darüber
+  else if (up && IS_TOUCH_KB) top = vTop + KB.vmax - kbGuess() - h - 8;       // Tastatur kommt gerade: Schätzung
+  else top = vTop + (KB.h ? KB.vmax : vH) - h - safeBottom() - 14;           // ruhend: unten
+  qa.classList.toggle('instant', !!instant);
+  qa.classList.toggle('up', up);
+  const v = Math.round(top) + 'px'; if (qa.style.top !== v) qa.style.top = v;
+}
+/* Live-Messwerte (Einstellungen → Über NextUp → Tastatur-Diagnose) */
+function kbDiag() {
+  let d = $('#kbdiag');
+  if (!S.settings.kbDiag) { if (d) d.remove(); return; }
+  if (!d) { d = document.createElement('div'); d.id = 'kbdiag'; d.style.cssText = 'position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 4px);z-index:999;pointer-events:none;font:11px/1.35 ui-monospace,monospace;color:#0f0;background:rgba(0,0,0,.75);padding:6px 8px;border-radius:8px;white-space:pre-wrap'; document.body.appendChild(d); }
+  const vv = window.visualViewport, qa = $('#quickadd');
+  const r = qa ? qa.getBoundingClientRect() : { top: 0, bottom: 0 };
+  d.textContent = `vv h ${vv ? vv.height.toFixed(0) : '-'} top ${vv ? vv.offsetTop.toFixed(0) : '-'} · inner ${innerHeight} · app ${appH()} · scr ${screen.height}\nvmax ${Math.round(KB.vmax)} · kb ${KB.h} · guess ${KB.guess} · scrollY ${Math.round(scrollY)}\nleiste top ${qa ? qa.style.top : '-'} · rect ${r.top.toFixed(0)}–${r.bottom.toFixed(0)} · aktiv ${document.activeElement ? (document.activeElement.id || document.activeElement.tagName) : '-'}`;
+}
+
+/* ---------- Fokus ohne Springen (iOS) ----------
+   iOS schiebt die ganze App nach oben, wenn ein Feld beim Öffnen der Tastatur verdeckt wäre.
+   Deshalb: zuerst ein unsichtbares Feld oben fokussieren (Tastatur öffnet, nichts verschiebt sich),
+   gleichzeitig das echte Feld über die kommende Tastatur heben bzw. die Liste passend scrollen,
+   und erst dann den Fokus an das echte Feld weitergeben – das ist dann bereits sichtbar. */
+function kbProxy() {
+  if (!KB.proxy) {
+    const p = document.createElement('input');
+    p.type = 'text'; p.tabIndex = -1; p.setAttribute('aria-hidden', 'true'); p.autocomplete = 'off';
+    p.style.cssText = 'position:fixed;left:0;top:calc(env(safe-area-inset-top) + 70px);width:1px;height:24px;opacity:0;font-size:16px;border:0;padding:0;margin:0;caret-color:transparent;color:transparent;background:transparent;pointer-events:none;z-index:-1';
+    document.body.appendChild(p); KB.proxy = p;
+  }
+  return KB.proxy;
+}
+function directFocus(el, range) {
+  try { el.focus({ preventScroll: true }); } catch (x) { el.focus(); }
+  if (range) { try { const s = getSelection(); s.removeAllRanges(); s.addRange(range); } catch (x) { } }
+  else if (el.matches('[data-rte]')) caretToEnd(el);
+  else if (el.setSelectionRange && typeof el.value === 'string' && /^(text|search|url|email|tel|)$/.test(el.type || '')) { const l = el.value.length; try { el.setSelectionRange(l, l); } catch (x) { } }
+}
+function smartFocus(el, range) {
+  if (!el) return;
+  const a = document.activeElement;
+  // Tastatur schon offen oder kein iPhone: einfach fokussieren (Liste ggf. sanft nachziehen)
+  if (!IS_TOUCH_KB || KB.h > 0 || (isTextField(a) && a !== KB.proxy)) { directFocus(el, range); return; }
+  const kbh = kbGuess();
+  const lt = liftTargetFor(el); const isQA = !!el.closest('#quickadd');
+  const r = el.getBoundingClientRect();
+  const covered = isQA || !!lt || (!el.closest('.sheet.atop') && r.bottom > kbTopY(kbh) - 16);
+  if (!covered) { directFocus(el, range); return; }
+  const px = kbProxy();
+  px.value = ''; px.setAttribute('autocapitalize', el.getAttribute('autocapitalize') || 'sentences');
+  px.setAttribute('inputmode', el.getAttribute('inputmode') || 'text');
+  KB.pending = el;
+  px.focus({ preventScroll: true });
+  if (lt) liftFor(el, kbh); else if (isQA) placeQA(); else revealField(el, kbh);
+  clearTimeout(KB.pendT);
+  KB.pendT = setTimeout(() => {
+    if (KB.pending !== el) return;
+    KB.pending = null;
+    if (document.activeElement !== px) return; // inzwischen woanders hingetippt
+    const typed = px.value; px.value = '';
+    directFocus(el, range);
+    if (typed) document.execCommand('insertText', false, typed);
+  }, 360);
+}
+/* Tippen auf ein normales Eingabefeld */
+document.addEventListener('touchend', e => {
+  const el = e.target.closest && e.target.closest('input, textarea');
+  if (!el || el === KB.proxy || el === document.activeElement || el.disabled || el.readOnly) return;
+  if (/^(date|time|color|checkbox|radio|file|range)$/.test(el.type)) return;
+  e.preventDefault();
+  smartFocus(el);
+}, { passive: false });
+
+/* ---------- Untere Leiste: einklappbar zum Glas-Kreis ---------- */
+const NAVUI = { temp: false, fabAt: 0, lastT: '', lastAt: 0, timer: null };
+function navCollapse(delay) {
+  clearTimeout(NAVUI.timer);
+  NAVUI.timer = setTimeout(() => { if (NAVUI.temp) { NAVUI.temp = false; App.renderNav(); } }, delay || 0);
+}
+ACT.navfab = () => { clearTimeout(NAVUI.timer); NAVUI.temp = true; haptic(); const a = document.activeElement; if (isTextField(a)) a.blur(); App.renderNav(); };
+// Tippen irgendwo anders: kurz eingeblendete Leiste wieder einklappen
+document.addEventListener('pointerdown', e => {
+  if (NAVUI.temp && !e.target.closest('#bottomnav')) { navCollapse(0); suppressNextClick(); }
+}, true);
+
+/* ---------- Reiter wechseln (Tippen oder Wischen) ---------- */
+const TAB_ORDER = ['week', 'habits', 'projects'];
+function switchTab(t, opts = {}) {
+  if (t === App.tab || !TAB_ORDER.includes(t)) return;
+  const dir = TAB_ORDER.indexOf(t) > TAB_ORDER.indexOf(App.tab) ? 1 : -1;
+  const view = $('#view');
+  App.tab = t; S.settings.lastTab = t; save(); W.panelOpen = false; haptic();
+  view.getAnimations().forEach(a => a.cancel()); view.style.transform = '';
+  App.render();
+  const w = view.offsetWidth || innerWidth;
+  const from = opts.swipe ? dir * w * .32 : dir * Math.min(70, w * .18);
+  view.animate([{ transform: `translate3d(${from}px,0,0)`, opacity: 0 }, { transform: 'none', opacity: 1 }],
+    { duration: opts.swipe ? 340 : 380, easing: 'cubic-bezier(.22,1,.36,1)' });
+}
+(function () {
+  const view = $('#view'); let g = null;
+  const EXCL = 'input, textarea, [data-rte], .daytabs, #panel, #panelPull, .heat, .catchips, .badges, .icats, .lifted';
+  const reset = () => { if (!g) return; const d = g.dx || 0; g = null; if (!d) { view.style.transform = ''; return; }
+    view.animate([{ transform: `translate3d(${d}px,0,0)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.3,1.3,.5,1)' }); view.style.transform = ''; };
+  view.addEventListener('touchstart', e => {
+    g = null;
+    if (e.touches.length !== 1 || LAYERS.length || (typeof SORT !== 'undefined' && SORT && (SORT.lifted || SORT.external))) return;
+    if (e.target.closest(EXCL) || (W.panelOpen && App.tab === 'week')) return;
+    const t = e.touches[0]; g = { x: t.clientX, y: t.clientY, lock: null, dx: 0, hist: [] };
+  }, { passive: true });
+  view.addEventListener('touchmove', e => {
+    if (!g) return;
+    if (typeof SORT !== 'undefined' && SORT && (SORT.lifted || SORT.external)) { reset(); return; }
+    const t = e.touches[0]; const dx = t.clientX - g.x, dy = t.clientY - g.y;
+    if (!g.lock) {
+      if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
+      g.lock = Math.abs(dx) > Math.abs(dy) * 1.6 ? 'x' : 'y';
+      if (g.lock === 'y') { g = null; return; }
+      g.x0 = t.clientX;
+    }
+    e.preventDefault();
+    let d = t.clientX - g.x0;
+    const next = TAB_ORDER[TAB_ORDER.indexOf(App.tab) + (d < 0 ? 1 : -1)];
+    if (!next) d = d * .22; // am Rand: nur leicht nachgeben
+    g.dx = d; g.next = next;
+    g.hist.push([t.clientX, performance.now()]); if (g.hist.length > 5) g.hist.shift();
+    view.style.transform = `translate3d(${d}px,0,0)`;
+  }, { passive: false });
+  view.addEventListener('touchend', () => {
+    if (!g || g.lock !== 'x') { g = null; return; }
+    const h = g.hist; let v = 0;
+    if (h.length > 1) { const a = h[0], b = h[h.length - 1]; v = (b[0] - a[0]) / Math.max(1, b[1] - a[1]); }
+    const w = view.offsetWidth || innerWidth; const d = g.dx;
+    const go = g.next && (Math.abs(d) > w * .26 || (Math.abs(v) > .5 && Math.abs(d) > 50 && Math.sign(v) === Math.sign(d)));
+    if (!go) { reset(); return; }
+    const next = g.next; g = null;
+    suppressNextClick();
+    const out = view.animate([{ transform: `translate3d(${d}px,0,0)`, opacity: 1 }, { transform: `translate3d(${Math.sign(d) * w * .55}px,0,0)`, opacity: 0 }],
+      { duration: 150, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
+    out.onfinish = () => { view.style.transform = ''; switchTab(next, { swipe: true }); if (NAVUI.temp) navCollapse(500); };
+  });
+  view.addEventListener('touchcancel', reset);
+})();
 
 /* ---------- Tageswechsel & Sichtbarkeit ---------- */
 function checkDayChange() {
@@ -207,10 +496,13 @@ addEventListener('popstate', () => { closeTopLayer(); });
 
 /* ---------- Start ---------- */
 App.applyTheme();
+// Einmalig Beispiele zum Ausprobieren anlegen (in den Einstellungen wieder entfernbar)
+if (!S.demoSeeded) { S.demoSeeded = true; seedDemo(); save(); }
 carryOver();
 checkFocusFinished();
 App.render();
 syncViewport();
+placeQA(true); kbDiag();
 if (!S.seenVersion) { S.seenVersion = APP_VERSION; save(); }
 else if (S.seenVersion !== APP_VERSION) { S.seenVersion = APP_VERSION; save(); setTimeout(openChangelog, 600); }
 S.unlocked = S.unlocked || unlockedIds();

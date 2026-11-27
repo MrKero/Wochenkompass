@@ -17,6 +17,8 @@ NextUp ist eine Web-App für das iPhone (läuft aber in jedem modernen Browser).
 - Ein Reiter pro Wochentag – mit dem Finger über die Reiterleiste wischen wechselt den Tag
 - Todos anlegen, abhaken, verschieben, wiederholen (beliebige Wochentage), Priorität, Notizen mit Links
 - Projekte verlinken: `>>` tippen und ein Projekt auswählen – der Link ist gelb und öffnet das Projekt
+- Websites verlinken wie in Notizen: Wort markieren, „Als Link“ – das Wort wird gelb unterstrichen und öffnet die Seite in Safari
+- Untere Leiste einklappbar zum Glas-Kreis, Reiter wechseln per Wisch
 - Deadlines erscheinen am Fälligkeitstag (überfällige zusätzlich heute)
 - Backlog, Aktivität (Heatmap) und Archiv zum Herunterziehen
 - Fokus-Timer mit Statistik
@@ -70,6 +72,7 @@ icons/                App-Icons
 js/core.js            Datum, Speicher, Symbole, Bausteine (Sheets, Menüs, Animationen)
 js/sortable.js        Ziehen & Sortieren, Plus-Knopf
 js/links.js           Projekt-Links mit >>
+js/rte.js             Textfelder mit Wort-Links
 js/week.js            Woche, Backlog, Aktivität, Archiv, Fokus
 js/habits.js          Habits, Serien, Statistik, Abzeichen
 js/projects.js        Projekte, Überschriften, Checklisten, Rückblick, Suche

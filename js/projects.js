@@ -4,7 +4,7 @@
    Plus-Knopf zum Einfügen an jeder Stelle, Bereiche, Rückblick und Schnellsuche. */
 'use strict';
 
-const P = { pid: null, openId: null, editId: null, showDone: false, showArch: false, recent: new Set(), page: null, focus: null };
+const P = { pid: null, openId: null, editId: null, noteEdit: null, showDone: false, showArch: false, recent: new Set(), page: null, focus: null };
 const PROJ_BLUE = '#4a8cff';
 
 /* ---------- Daten ---------- */
@@ -188,7 +188,7 @@ function renderProjectPage() {
       <div class="pjtitle-row"><button class="pring-btn" data-act="pjp-ring" aria-label="Projekt erledigen">${ringSvg(pr.pct, c, p.done)}</button>
       <textarea class="pj-title" rows="1" placeholder="Neues Projekt" data-inp="pj-title" enterkeyhint="done" data-enter="blur">${esc(p.title)}</textarea>
       <button class="pj-dots" data-act="pjp-more">${icon('more')}</button></div>
-      <textarea class="pj-note" rows="1" placeholder="Notizen" data-inp="pj-note">${esc(p.note)}</textarea>
+      ${rteField({ cls: 'pj-note', value: p.note, ph: 'Notizen', inp: 'pj-note' })}
       ${chips.length ? `<div class="chiprow">${chips.join('')}</div>` : ''}
     </div>
     <div class="plist ${P.openId ? 'dim' : ''}" id="plist" data-key="plist">${items.map(it => itemHtml(it, c)).join('')}</div>
@@ -209,9 +209,9 @@ function renderProjectPage() {
   const cl = $('.clist', page.body);
   if (cl) makeSortable(cl, { item: '.crow', handle: '.drag-h', handleOnly: true, onDrop: () => { const t = findTodo(P.openId); if (!t) return; const ids = $$('.crow', cl).map(r => r.dataset.ck); t.checklist.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); save(); } });
   page.el.classList.toggle('card-open', !!P.openId);
-  if (P.focus) { const f = $(P.focus, page.body); P.focus = null; if (f) { f.focus(); if (f.setSelectionRange) { const l = f.value.length; f.setSelectionRange(l, l); } } }
+  if (P.focus) { const f = $(P.focus, page.body); P.focus = null; if (f) focusField(f); }
 }
-function autosize(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
+function autosize(t) { if (!t || t.tagName !== 'TEXTAREA') return; t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
 function autosizeAll(root) { $$('textarea.pj-title, textarea.pj-note, textarea.pt-note, textarea.pt-title', root).forEach(autosize); }
 
 function itemHtml(it, c) {
@@ -260,12 +260,12 @@ function openTodoHtml(t) {
   if (!(t.tags || []).length) tools.push(`<button data-act="pt-tags" aria-label="Tags">${icon('tag')}</button>`);
   if (!cl.length) tools.push(`<button data-act="ck-add" aria-label="Checkliste">${icon('list')}</button>`);
   if (!t.deadline) tools.push(`<button data-act="pt-deadline" aria-label="Deadline">${icon('flag')}</button>`);
+  tools.push(`<button data-act="word-link" data-keepfocus aria-label="Wort verlinken">${icon('link')}</button>`);
   return `<div class="ptodo open ${t.done ? 'done' : ''}" data-sk="${t.id}" data-type="todo" data-key="${t.id}">
     <div class="ptop"><button class="pcb" data-act="pt-check" data-id="${t.id}">${icon('check')}</button>
-      <div class="ptw"><textarea class="pt-title" rows="1" placeholder="Neue Aufgabe" data-inp="pt-title" data-enter="pt-title-enter" enterkeyhint="next" data-links>${esc(linkToEdit(t.title))}</textarea></div></div>
+      <div class="ptw">${rteField({ cls: 'pt-title', value: t.title, ph: 'Neue Aufgabe', inp: 'pt-title', single: true, enter: 'pt-title-enter' })}</div></div>
     <div class="pbody2">
-      <div><textarea class="pt-note" rows="1" placeholder="Notizen" data-inp="pt-note" data-links>${esc(linkToEdit(t.note || ''))}</textarea></div>
-      ${linkChips(t.note)}
+      <div>${rteField({ cls: 'pt-note', value: t.note || '', ph: 'Notizen', inp: 'pt-note' })}</div>
       ${cl.length ? `<div class="clist">${cl.map(c => `<div class="crow ${c.done ? 'done' : ''}" data-ck="${c.id}" data-key="c${c.id}"><button class="ccb" data-act="ck-toggle" data-cid="${c.id}">${icon('check')}</button><input value="${esc(c.text)}" placeholder="" data-inp="ck-text" data-cid="${c.id}" data-enter="ck-enter" enterkeyhint="next" data-ckin="${c.id}"><span class="drag-h">${icon('grip')}</span></div>`).join('')}</div>` : ''}
       <div class="pfoot2">${chips.length ? `<div class="chiprow">${chips.join('')}</div>` : '<span></span>'}<div class="ptools">${tools.join('')}</div></div>
     </div>
@@ -286,7 +286,7 @@ function setOpen(id, focusSel) {
   const e0 = q(id), p0 = q(prev);
   const h0 = e0 ? e0.offsetHeight : 0, hp = p0 ? p0.offsetHeight : 0;
   if (prev) cleanupTodo(prev);
-  P.openId = id; P.editId = null;
+  P.openId = id; P.editId = null; P.noteEdit = null;
   if (focusSel) P.focus = focusSel;
   renderProjectPage();
   const e1 = q(id); if (e1) { animH(e1, h0); setTimeout(() => ensureVisible(e1), 60); }
@@ -316,7 +316,7 @@ window.addEventListener('click', e => {
 
 /* ---------- Aktionen in der Projektseite ---------- */
 CHG['pj-title'] = el => { const p = findProject(P.pid); if (!p) return; p.title = el.value.replace(/\n/g, ' '); autosize(el); save(); const b = $('.ph .title b', P.page.el); if (b) b.textContent = p.title || 'Neues Projekt'; };
-CHG['pj-note'] = el => { const p = findProject(P.pid); if (!p) return; p.note = el.value; autosize(el); save(); };
+CHG['pj-note'] = el => { const p = findProject(P.pid); if (!p) return; p.note = rteGet(el); save(); };
 ACT.blur = el => el.blur();
 ACT['pjp-ring'] = el => {
   const p = findProject(P.pid); if (!p) return;
@@ -367,9 +367,9 @@ ACT['pt-check'] = el => {
   }
   renderProjectPage(); App.refresh();
 };
-CHG['pt-title'] = el => { const t = findTodo(P.openId); if (!t) return; t.title = editToLink(el.value.replace(/\n/g, ' ')); autosize(el); save(); };
-ACT['pt-title-enter'] = () => { const n = $('.ptodo.open .pt-note', P.page.body); if (n) n.focus(); };
-CHG['pt-note'] = el => { const t = findTodo(P.openId); if (!t) return; t.note = editToLink(el.value); autosize(el); save(); };
+CHG['pt-title'] = el => { const t = findTodo(P.openId); if (!t) return; t.title = rteGet(el); save(); };
+ACT['pt-title-enter'] = () => { const n = $('.ptodo.open .pt-note', P.page.body); if (n) focusField(n); };
+CHG['pt-note'] = el => { const t = findTodo(P.openId); if (!t) return; t.note = rteGet(el); save(); };
 ACT['pt-when'] = el => { const t = findTodo(P.openId); if (t) whenSheet(t.date, v => { t.date = v; save(); renderProjectPage(); App.refresh(); }); };
 ACT['pt-when-clear'] = (el, e) => { e.stopPropagation(); const t = findTodo(P.openId); if (t) { t.date = null; save(); renderProjectPage(); App.refresh(); } };
 ACT['pt-deadline'] = () => { const t = findTodo(P.openId); if (t) deadlineSheet(t.deadline, v => { t.deadline = v; save(); renderProjectPage(); App.refresh(); }); };
