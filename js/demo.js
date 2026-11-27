@@ -1,4 +1,4 @@
-/* ============ NextUp – Beispieldaten zum Ausprobieren ============
+/* ============ Wochenkompass – Beispieldaten zum Ausprobieren ============
    Alles, was hier angelegt wird, trägt demo: true und lässt sich in den
    Einstellungen mit einem Tipp wieder entfernen. Eigene Einträge bleiben unberührt. */
 'use strict';

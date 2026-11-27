@@ -1,4 +1,4 @@
-/* ============ NextUp – Styles ============ */
+/* ============ Wochenkompass – Styles ============ */
 :root {
   --font-serif: ui-serif, "New York", "Iowan Old Style", "Palatino", Georgia, serif;
   --font-sans: -apple-system, system-ui, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -124,7 +124,7 @@ svg { display: block; }
 }
 .navpill {
   pointer-events: auto; position: relative; display: flex; gap: 2px; padding: 5px; border-radius: 999px;
-  width: var(--fullw, auto); max-width: calc(100vw - 20px); overflow: hidden; height: 54px; box-sizing: border-box;
+  width: var(--fullw, auto); max-width: calc(100vw - 16px); overflow: hidden; height: 54px; box-sizing: border-box;
   background: rgba(38,37,48,.52);
   -webkit-backdrop-filter: blur(22px) saturate(190%); backdrop-filter: blur(22px) saturate(190%);
   box-shadow: 0 12px 34px rgba(0,0,0,.38), 0 1px 0 rgba(255,255,255,.16) inset, 0 0 0 .5px rgba(255,255,255,.14) inset;
@@ -146,6 +146,8 @@ svg { display: block; }
 /* eingeklappt: nur ein Glas-Kreis rechts */
 .navpill .navfab { position: absolute; top: 0; right: 0; bottom: 0; width: 54px; padding: 0; justify-content: center; z-index: 2; color: var(--text); opacity: 0; pointer-events: none; transform: scale(.6); transition: opacity .3s, transform .45s cubic-bezier(.3,1.4,.5,1); }
 .navpill .navfab .ic { width: 22px; height: 22px; }
+.bottomnav.tight .navpill button { padding: 11px 13px; gap: 6px; }
+.bottomnav.tight .navpill .navfab { padding: 0; }
 .navpill .navmin { padding: 0; width: 34px; justify-content: center; color: var(--faint); margin-left: -4px; }
 .navpill .navmin .ic { width: 18px; height: 18px; }
 .bottomnav.mini { padding-right: 18px; }
@@ -786,7 +788,7 @@ textarea.field { resize: none; min-height: 110px; line-height: 1.45; }
 .todo .meta .projm { font-weight: 600; }
 .todo .meta .dlm.over { color: var(--danger); } .todo .meta .dlm.soon { color: #ff9f0a; }
 .todo .meta .tagm { padding: 0 6px; border-radius: 6px; background: var(--surface2); }
-@media (max-width: 400px) { .navpill .cnt { display: none; } .navpill button { padding: 11px 14px; } .navpill .navmin { padding: 0; } }
+@media (max-width: 400px) { .navpill .cnt { display: none; } .navpill button { padding: 11px 14px; } .navpill .navfab { padding: 0; } }
 .linkchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; }
 .linkchips a { text-decoration: none; color: var(--pc, var(--accent)); max-width: 100%; }
 .linkchips a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

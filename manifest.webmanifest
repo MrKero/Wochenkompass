@@ -1,6 +1,6 @@
 {
-  "name": "NextUp",
-  "short_name": "NextUp",
+  "name": "Wochenkompass",
+  "short_name": "Wochenkompass",
   "description": "Wochenplaner für Todos und Habit-Tracker mit Serien – komplett offline.",
   "lang": "de",
   "start_url": "./",

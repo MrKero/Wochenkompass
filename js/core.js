@@ -1,9 +1,9 @@
-/* ============ NextUp – Kern: Daten, Datum, Icons, UI-Bausteine ============ */
+/* ============ Wochenkompass – Kern: Daten, Datum, Icons, UI-Bausteine ============ */
 'use strict';
 
-const APP_VERSION = '1.6.3';
-const STORE_KEY = 'nextup.v1';
-const OLD_STORE_KEY = 'tagwerk.v1'; // ältere Speicherstelle – wird beim ersten Start übernommen
+const APP_VERSION = '1.7.0';
+const STORE_KEY = 'wochenkompass.v1';
+const OLD_STORE_KEYS = ['nextup.v1', 'tagwerk.v1']; // frühere Namen der App – Daten werden beim ersten Start übernommen
 
 /* ---------- Datum ---------- */
 const WD_SHORT = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
@@ -375,7 +375,7 @@ function load() {
   const base = defaults();
   try {
     let raw = localStorage.getItem(STORE_KEY);
-    if (!raw) { raw = localStorage.getItem(OLD_STORE_KEY); if (raw) { localStorage.setItem(STORE_KEY, raw); localStorage.removeItem(OLD_STORE_KEY); } }
+    if (!raw) for (const k of OLD_STORE_KEYS) { raw = localStorage.getItem(k); if (raw) { localStorage.setItem(STORE_KEY, raw); localStorage.removeItem(k); break; } }
     if (raw) {
       const d = JSON.parse(raw);
       return Object.assign(base, d, { settings: Object.assign(base.settings, d.settings || {}) });
@@ -640,16 +640,16 @@ function downloadIcs(filename, text) {
 /* Wiederkehrender Kalendertermin mit Alarm (für Erinnerungen ohne Server) */
 function buildIcs(events) {
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//NextUp//DE', 'CALSCALE:GREGORIAN'];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Wochenkompass//DE', 'CALSCALE:GREGORIAN'];
   for (const ev of events) {
     const [hh, mm] = ev.time.split(':');
     const days = ev.days && ev.days.length ? ev.days : [0, 1, 2, 3, 4, 5, 6];
     let start = D.today();
     for (let i = 0; i < 7; i++) { if (days.includes(D.dow(start))) break; start = D.add(start, 1); }
-    lines.push('BEGIN:VEVENT', 'UID:' + uid() + '@nextup', 'DTSTAMP:' + stamp,
+    lines.push('BEGIN:VEVENT', 'UID:' + uid() + '@wochenkompass', 'DTSTAMP:' + stamp,
       'DTSTART:' + start.replace(/-/g, '') + 'T' + hh + mm + '00', 'DURATION:PT10M',
       'RRULE:FREQ=WEEKLY;BYDAY=' + days.map(d => ICS_DAYS[d]).join(','),
-      'SUMMARY:' + ev.title.replace(/[,;]/g, ' '), 'DESCRIPTION:' + (ev.desc || 'Erinnerung aus NextUp').replace(/[,;]/g, ' '),
+      'SUMMARY:' + ev.title.replace(/[,;]/g, ' '), 'DESCRIPTION:' + (ev.desc || 'Erinnerung aus Wochenkompass').replace(/[,;]/g, ' '),
       'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + ev.title.replace(/[,;]/g, ' '), 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT');
   }
   lines.push('END:VCALENDAR');

@@ -1,4 +1,4 @@
-/* ============ NextUp – App-Steuerung (Kopfzeile, Navigation, Theme, Start) ============ */
+/* ============ Wochenkompass – App-Steuerung (Kopfzeile, Navigation, Theme, Start) ============ */
 'use strict';
 
 const App = {
@@ -62,7 +62,10 @@ const App = {
     const pill = $('#navpill');
     // volle Breite = rechter Rand des letzten Knopfes + gleicher Innenabstand wie links
     const btns = pill.querySelectorAll('button[data-t]'); const last = btns[btns.length - 1];
-    const full = last.offsetLeft + last.offsetWidth + 5;
+    // Passt die Leiste nicht in die Breite, Abstände verkleinern statt rechts abzuschneiden
+    nav.classList.remove('tight');
+    let full = last.offsetLeft + last.offsetWidth + 5;
+    if (full > innerWidth - 24) { nav.classList.add('tight'); full = last.offsetLeft + last.offsetWidth + 5; }
     if (first) { nav.style.transition = 'none'; pill.style.transition = 'none'; }
     nav.style.setProperty('--fullw', full + 'px');
     nav.classList.toggle('mini', mini);
@@ -151,7 +154,7 @@ function scheduleHeal() { [140, 450, 1000].forEach(t => setTimeout(healViewport,
    Solange ein Feld aktiv ist, wird nie „auf Verdacht“ wieder abgesenkt. */
 const IS_TOUCH_KB = IS_IOS;
 let KB = { h: 0, guess: 0, target: null, sc: null, scPad: '' };
-try { KB.guess = +localStorage.getItem('nextup.kbh4') || 0; } catch (e) { }
+try { KB.guess = +localStorage.getItem('wochenkompass.kbh') || 0; } catch (e) { }
 function vvOff() { const vv = window.visualViewport; return vv ? Math.max(0, vv.offsetTop) : 0; }
 function appH() { return $('#app').offsetHeight || innerHeight; }
 function kbGuess() { return KB.h || KB.guess || Math.round(KB.vmax * .37); }
@@ -265,7 +268,7 @@ function syncViewport(ev) {
   placeQA(ev === 'scroll'); kbDiag();
   if (h) {
     const changed = Math.abs(h - KB.h) > 2 || Math.abs(off - (KB.off || 0)) > 2; KB.off = off;
-    KB.h = h; KB.guess = h; try { localStorage.setItem('nextup.kbh4', h); } catch (e) { }
+    KB.h = h; KB.guess = h; try { localStorage.setItem('wochenkompass.kbh', h); } catch (e) { }
     if (changed && focused) applyLift(h);
   } else if (KB.h && !focused) { KB.h = 0; applyLift(0); }
   else if (KB.h && focused) {
@@ -304,12 +307,15 @@ function placeQA(instant) {
   let top;
   if (up && KB.h) top = vTop + vH - h - 8;                                   // Tastatur gemessen: direkt darüber
   else if (up && IS_TOUCH_KB) top = vTop + KB.vmax - kbGuess() - h - 8;       // Tastatur kommt gerade: Schätzung
-  else top = vTop + (KB.h ? KB.vmax : vH) - h - safeBottom() - 14;           // ruhend: unten
+  else {                                                                     // ruhend: mittig neben dem Glas-Kreis
+    const np = $('#navpill'), nr = np && np.getBoundingClientRect();
+    top = nr && nr.height ? nr.top + (nr.height - h) / 2 : vTop + (KB.h ? KB.vmax : vH) - h - safeBottom() - 14;
+  }
   qa.classList.toggle('instant', !!instant);
   qa.classList.toggle('up', up);
   const v = Math.round(top) + 'px'; if (qa.style.top !== v) qa.style.top = v;
 }
-/* Live-Messwerte (Einstellungen → Über NextUp → Tastatur-Diagnose) */
+/* Live-Messwerte (Einstellungen → Über Wochenkompass → Tastatur-Diagnose) */
 function kbDiag() {
   let d = $('#kbdiag');
   if (!S.settings.kbDiag) { if (d) d.remove(); return; }
@@ -471,7 +477,7 @@ async function setupUpdates() {
 function onUpdateReady() {
   UPD.waiting = true; UPD.status = 'Update bereit zur Installation';
   if (S.settings.autoUpdate) applyUpdate();
-  else toast('Ein Update für NextUp ist verfügbar', 'Installieren', applyUpdate);
+  else toast('Ein Update für Wochenkompass ist verfügbar', 'Installieren', applyUpdate);
   refreshLayers();
 }
 function applyUpdate() {

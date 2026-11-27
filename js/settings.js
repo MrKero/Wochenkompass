@@ -1,11 +1,21 @@
-/* ============ NextUp – Einstellungen, Design, Backup, Changelog ============ */
+/* ============ Wochenkompass – Einstellungen, Design, Backup, Changelog ============ */
 'use strict';
 
 const CHANGELOG = [
   {
+    v: '1.7.0', items: [
+      ['sparkles', 'Neuer Name: Wochenkompass. Alle deine Daten bleiben erhalten.'],
+    ],
+  },
+  {
+    v: '1.6.4', items: [
+      ['rows', 'Eingabeleiste sitzt jetzt auf gleicher Höhe wie der Glas-Kreis. Ausgeklappte Reiter haben rechts wieder genug Abstand.'],
+    ],
+  },
+  {
     v: '1.6.3', items: [
       ['bolt', 'Eingabeleiste neu aufgebaut: Sie schwebt jetzt unabhängig von der App und richtet sich nur nach dem sichtbaren Bereich – direkt über der Tastatur, auch beim Scrollen.'],
-      ['monitor', 'Tastatur-Diagnose unter Einstellungen → Über NextUp.'],
+      ['monitor', 'Tastatur-Diagnose unter Einstellungen → Über Wochenkompass.'],
     ],
   },
   {
@@ -65,18 +75,18 @@ const CHANGELOG = [
   },
   {
     v: '1.3.6', items: [
-      ['monitor', 'Leerer Streifen unten behoben: Als Home-Bildschirm-App nutzt NextUp jetzt die echte Bildschirmhöhe.'],
+      ['monitor', 'Leerer Streifen unten behoben: Als Home-Bildschirm-App nutzt Wochenkompass jetzt die echte Bildschirmhöhe.'],
     ],
   },
   {
     v: '1.3.5', items: [
-      ['monitor', 'NextUp misst die Bildschirmhöhe nach dem Tippen neu (Umgehung eines iOS-Fehlers).'],
+      ['monitor', 'Wochenkompass misst die Bildschirmhöhe nach dem Tippen neu (Umgehung eines iOS-Fehlers).'],
     ],
   },
   {
     v: '1.3.4', items: [
       ['download', 'Updates: automatisch (abschaltbar) oder per Knopf „Nach Updates suchen“ in den Einstellungen.'],
-      ['monitor', 'Als Home-Bildschirm-App nutzt NextUp jetzt die volle Bildschirmhöhe.'],
+      ['monitor', 'Als Home-Bildschirm-App nutzt Wochenkompass jetzt die volle Bildschirmhöhe.'],
     ],
   },
   {
@@ -86,7 +96,7 @@ const CHANGELOG = [
   },
   {
     v: '1.3.1', items: [
-      ['sparkles', 'Neuer Name: NextUp. Alle deine Daten bleiben erhalten.'],
+      ['sparkles', 'Neuer Name: NextUp (früher Tagwerk). Alle deine Daten bleiben erhalten.'],
     ],
   },
   {
@@ -132,7 +142,7 @@ const CHANGELOG = [
       ['trophy', 'Erfolge & Abzeichen für Todos, Habits und Fokus.'],
       ['palette', 'Farbpaletten (auch eigene), Hell/Dunkel und drei Schriftarten.'],
       ['database', 'Komplett offline – Backup als Datei exportieren und importieren.'],
-      ['sparkles', 'NextUp sagt Hallo.'],
+      ['sparkles', 'Wochenkompass sagt Hallo.'],
     ],
   },
 ];
@@ -143,7 +153,7 @@ function openSettings() {
     render(body) {
       const arch = S.habits.filter(h => h.archived).length;
       body.innerHTML = `
-        <div class="appcard" style="margin-top:6px"><img src="icons/icon-192.png" alt=""><div style="flex:1"><b>NextUp</b><small>Version ${APP_VERSION} · offline</small></div></div>
+        <div class="appcard" style="margin-top:6px"><img src="icons/icon-192.png" alt=""><div style="flex:1"><b>Wochenkompass</b><small>Version ${APP_VERSION} · offline</small></div></div>
         <div class="slabel">Daten</div>
         <div class="group">
           <button class="srow" data-act="set-export">${icon('download')}<div class="lbl">Backup exportieren<small>Alle Todos, Habits & Einstellungen als Datei</small></div>${icon('chevR', 'chev')}</button>
@@ -164,7 +174,7 @@ function openSettings() {
           <button class="srow" data-act="set-page" data-p="reminders">${icon('bell')}<div class="lbl">Erinnerungen</div>${icon('chevR', 'chev')}</button>
           <button class="srow" data-act="set-page" data-p="archived">${icon('archive')}<div class="lbl">Archivierte Habits</div><span class="val">${arch || ''}</span>${icon('chevR', 'chev')}</button>
           <button class="srow" data-act="set-changelog">${icon('clockAlert')}<div class="lbl">Changelog</div>${icon('chevR', 'chev')}</button>
-          <button class="srow" data-act="set-page" data-p="about">${icon('info')}<div class="lbl">Über NextUp</div>${icon('chevR', 'chev')}</button>
+          <button class="srow" data-act="set-page" data-p="about">${icon('info')}<div class="lbl">Über Wochenkompass</div>${icon('chevR', 'chev')}</button>
         </div>
         <div class="slabel">Updates</div>
         <div class="group">
@@ -294,7 +304,7 @@ function pageReminders() {
     render(body) {
       const w = S.settings.remWeekly, e = S.settings.remEvening;
       body.innerHTML = `
-        <p class="helper strong" style="margin:8px 4px 4px;line-height:1.5">NextUp läuft komplett offline und ohne Server – deshalb kann die Web-App selbst keine Push-Mitteilungen schicken. Stattdessen legst du hier wiederkehrende Kalendertermine mit Alarm an. Dein iPhone erinnert dich dann zuverlässig.</p>
+        <p class="helper strong" style="margin:8px 4px 4px;line-height:1.5">Wochenkompass läuft komplett offline und ohne Server – deshalb kann die Web-App selbst keine Push-Mitteilungen schicken. Stattdessen legst du hier wiederkehrende Kalendertermine mit Alarm an. Dein iPhone erinnert dich dann zuverlässig.</p>
         <div class="slabel">Wöchentliche Planung</div>
         <div class="group">
           <div class="srow">${icon('calendar')}<div class="lbl">Tag</div><select data-chg="rem-wday" style="background:transparent;border:0;color:var(--text);font-size:15px">${WD_LONG.map((d, i) => `<option value="${i}" ${w.day === i ? 'selected' : ''}>${d}</option>`).join('')}</select></div>
@@ -307,7 +317,7 @@ function pageReminders() {
           <div class="srow">${icon('clock')}<div class="lbl">Uhrzeit</div><input type="time" value="${e.time}" data-chg="rem-etime"></div>
           <button class="srow" data-act="rem-evening">${icon('download')}<div class="lbl">In Kalender übernehmen</div>${icon('chevR', 'chev')}</button>
         </div>
-        <p class="helper">Erinnerungen für einzelne Habits legst du im Habit-Editor an. Tipp: Falls die .ics-Datei in der Home-Bildschirm-App nicht direkt aufgeht, öffne NextUp einmal in Safari und tippe dort auf „In Kalender übernehmen“.</p>`;
+        <p class="helper">Erinnerungen für einzelne Habits legst du im Habit-Editor an. Tipp: Falls die .ics-Datei in der Home-Bildschirm-App nicht direkt aufgeht, öffne Wochenkompass einmal in Safari und tippe dort auf „In Kalender übernehmen“.</p>`;
     },
   });
 }
@@ -315,8 +325,8 @@ CHG['rem-wday'] = el => { S.settings.remWeekly.day = +el.value; save(); };
 CHG['rem-wtime'] = el => { S.settings.remWeekly.time = el.value; save(); };
 CHG['rem-etime'] = el => { S.settings.remEvening.time = el.value; save(); };
 ACT['rem-eday'] = el => { const r = S.settings.remEvening; const d = +el.dataset.d; r.days = r.days.includes(d) ? r.days.filter(x => x !== d) : r.days.concat(d).sort(); save(); refreshLayers(); };
-ACT['rem-weekly'] = () => { const w = S.settings.remWeekly; downloadIcs('NextUp-Wochenplanung.ics', buildIcs([{ time: w.time, days: [w.day], title: 'Woche planen – NextUp', desc: 'Nimm dir 5 Minuten und plane deine Woche in NextUp.' }])); };
-ACT['rem-evening'] = () => { const e = S.settings.remEvening; if (!e.days.length) { toast('Wähle mindestens einen Tag'); return; } downloadIcs('NextUp-Rueckblick.ics', buildIcs([{ time: e.time, days: e.days, title: 'Tagesrückblick – NextUp', desc: 'Hake deine Todos und Habits für heute ab.' }])); };
+ACT['rem-weekly'] = () => { const w = S.settings.remWeekly; downloadIcs('Wochenkompass-Wochenplanung.ics', buildIcs([{ time: w.time, days: [w.day], title: 'Woche planen – Wochenkompass', desc: 'Nimm dir 5 Minuten und plane deine Woche in Wochenkompass.' }])); };
+ACT['rem-evening'] = () => { const e = S.settings.remEvening; if (!e.days.length) { toast('Wähle mindestens einen Tag'); return; } downloadIcs('Wochenkompass-Rueckblick.ics', buildIcs([{ time: e.time, days: e.days, title: 'Tagesrückblick – Wochenkompass', desc: 'Hake deine Todos und Habits für heute ab.' }])); };
 
 /* ---------- Archivierte Habits ---------- */
 function pageArchived() {
@@ -336,12 +346,12 @@ ACT['arch-del'] = el => deleteHabit(findHabit(el.dataset.id));
 /* ---------- Über ---------- */
 function pageAbout() {
   openPage({
-    title: 'Über NextUp',
+    title: 'Über Wochenkompass',
     render(body) {
       const st = achievementStats();
-      body.innerHTML = `<div style="text-align:center;padding:30px 10px 10px"><img src="icons/icon-192.png" style="width:96px;height:96px;border-radius:24px;box-shadow:0 10px 30px rgba(0,0,0,.3)"><h2 style="font-size:28px;margin:18px 0 4px">NextUp</h2><div class="muted">Version ${APP_VERSION}</div></div>
+      body.innerHTML = `<div style="text-align:center;padding:30px 10px 10px"><img src="icons/icon-192.png" style="width:96px;height:96px;border-radius:24px;box-shadow:0 10px 30px rgba(0,0,0,.3)"><h2 style="font-size:28px;margin:18px 0 4px">Wochenkompass</h2><div class="muted">Version ${APP_VERSION}</div></div>
         <div class="group" style="margin-top:16px"><div class="srow">${icon('monitor')}<div class="lbl">Tastatur-Diagnose<small>Zeigt oben live die Messwerte – hilft beim Einstellen der Eingabeleiste</small></div>${toggleHtml('set-kbdiag', !!S.settings.kbDiag)}</div></div>
-        <p class="helper strong" style="line-height:1.55;margin-top:20px">NextUp verbindet einen ruhigen Wochenplaner für Todos mit einem Habit-Tracker für Serien. Plane deine Woche, hake Gewohnheiten ab und schau zu, wie die Heatmap wächst.</p>
+        <p class="helper strong" style="line-height:1.55;margin-top:20px">Wochenkompass verbindet einen ruhigen Wochenplaner für Todos mit einem Habit-Tracker für Serien. Plane deine Woche, hake Gewohnheiten ab und schau zu, wie die Heatmap wächst.</p>
         <div class="slabel">Deine Zahlen</div>
         <div class="statlist">
           <div class="statrow">${icon('checkCircle')}Todos erledigt<b>${st.done}</b></div>
@@ -358,8 +368,8 @@ function pageAbout() {
 /* ---------- Backup ---------- */
 ACT['set-export'] = () => {
   saveNow();
-  const data = JSON.stringify(Object.assign({ app: 'NextUp', exportedAt: new Date().toISOString(), version: APP_VERSION }, S), null, 1);
-  shareOrDownload('NextUp-Backup-' + D.today() + '.json', data, 'application/json');
+  const data = JSON.stringify(Object.assign({ app: 'Wochenkompass', exportedAt: new Date().toISOString(), version: APP_VERSION }, S), null, 1);
+  shareOrDownload('Wochenkompass-Backup-' + D.today() + '.json', data, 'application/json');
 };
 ACT['set-import'] = () => {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
@@ -379,7 +389,7 @@ ACT['set-import'] = () => {
             saveNow(); W.key = ''; App.applyTheme(); App.render(); refreshLayers(); toast('Backup importiert');
           },
         });
-      } catch (e) { toast('Die Datei ist kein gültiges NextUp-Backup'); }
+      } catch (e) { toast('Die Datei ist kein gültiges Wochenkompass-Backup'); }
     };
     rd.readAsText(f);
   };

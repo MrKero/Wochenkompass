@@ -1,4 +1,4 @@
-/* ============ NextUp – Ziehen & Sortieren (lange drücken, ziehen, ablegen) ============ */
+/* ============ Wochenkompass – Ziehen & Sortieren (lange drücken, ziehen, ablegen) ============ */
 'use strict';
 
 let SORT = null; // aktiver Zieh-Vorgang

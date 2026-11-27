@@ -1,4 +1,4 @@
-/* ============ NextUp – Textfelder mit Links (wie in Apple Notizen) ============
+/* ============ Wochenkompass – Textfelder mit Links (wie in Apple Notizen) ============
    Titel und Notizen von Aufgaben sind bearbeitbare Textfelder (contenteditable).
    Ein verlinktes Wort bleibt beim Bearbeiten ein gelbes, unterstrichenes Wort –
    die Adresse selbst ist nie zu sehen. Gespeichert wird weiterhin als Text:

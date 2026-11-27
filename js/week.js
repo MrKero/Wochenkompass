@@ -1,4 +1,4 @@
-/* ============ NextUp – Wochen-Todos (Tagesseiten, Backlog, Aktivität, Archiv, Fokus) ============ */
+/* ============ Wochenkompass – Wochen-Todos (Tagesseiten, Backlog, Aktivität, Archiv, Fokus) ============ */
 'use strict';
 
 const W = { mode: null, key: '', activeIdx: 0, panelOpen: false, panelTab: 'backlog', archOffset: -1 };

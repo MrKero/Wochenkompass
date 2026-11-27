@@ -1,8 +1,8 @@
-# NextUp
+# Wochenkompass
 
 **Wochenplaner, Habit-Tracker und Projekte in einer App – komplett offline, ohne Konto, ohne Cloud.**
 
-NextUp ist eine Web-App für das iPhone (läuft aber in jedem modernen Browser). Du planst deine Woche Tag für Tag, baust Gewohnheiten mit Serien auf und zerlegst große Vorhaben in Projekte mit Überschriften, Aufgaben und Checklisten. Alles bleibt auf deinem Gerät.
+Wochenkompass ist eine Web-App für das iPhone (läuft aber in jedem modernen Browser). Du planst deine Woche Tag für Tag, baust Gewohnheiten mit Serien auf und zerlegst große Vorhaben in Projekte mit Überschriften, Aufgaben und Checklisten. Alles bleibt auf deinem Gerät.
 
 <p align="center">
   <img src="docs/screenshot-woche.png" width="200" alt="Wochenansicht">
@@ -48,7 +48,7 @@ NextUp ist eine Web-App für das iPhone (läuft aber in jedem modernen Browser).
 1. Die Dateien in ein eigenes Repository hochladen.
 2. Unter **Settings → Pages** als Quelle den Branch `main` und den Ordner `/ (root)` wählen.
 3. Die angezeigte Adresse in **Safari** auf dem iPhone öffnen.
-4. **Teilen → Zum Home-Bildschirm** – fertig. Danach funktioniert NextUp auch offline.
+4. **Teilen → Zum Home-Bildschirm** – fertig. Danach funktioniert Wochenkompass auch offline.
 
 Lokal ausprobieren:
 

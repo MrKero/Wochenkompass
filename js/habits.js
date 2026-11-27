@@ -1,4 +1,4 @@
-/* ============ NextUp – Habits (Serien, Check-ins, Statistik, Abzeichen) ============ */
+/* ============ Wochenkompass – Habits (Serien, Check-ins, Statistik, Abzeichen) ============ */
 'use strict';
 
 const BADGES = [
@@ -102,7 +102,7 @@ function renderHabits(view) {
   const td = D.today(); const hs = activeHabits();
   let html = `<div class="datehdr">${D.long(td)}</div>`;
   if (!hs.length) {
-    html += `<div class="emptycard" data-key="empty">${icon('grid', 'xl').replace('class="ic xl"', 'class="ic xl" style="width:56px;height:56px;color:var(--faint);stroke-width:1.5"')}<h3>Noch keine Gewohnheiten</h3><p>Was möchtest du regelmäßig tun? Leg deine erste Gewohnheit an – NextUp zählt die Tage für dich und lässt deine Serie wachsen.</p><button class="bigbtn" data-act="habit-new">${icon('plus')}Hinzufügen</button></div>`;
+    html += `<div class="emptycard" data-key="empty">${icon('grid', 'xl').replace('class="ic xl"', 'class="ic xl" style="width:56px;height:56px;color:var(--faint);stroke-width:1.5"')}<h3>Noch keine Gewohnheiten</h3><p>Was möchtest du regelmäßig tun? Leg deine erste Gewohnheit an – Wochenkompass zählt die Tage für dich und lässt deine Serie wachsen.</p><button class="bigbtn" data-act="habit-new">${icon('plus')}Hinzufügen</button></div>`;
   } else {
     const doneN = hs.filter(h => isDone(h, td)).length;
     const streaks = hs.map(h => streakInfo(h).cur); const longest = Math.max(0, ...streaks);
@@ -266,7 +266,7 @@ function habitMenu(el, h) {
 }
 function shareHabit(h) {
   const s = streakInfo(h);
-  shareText(h.type === 'quit' ? `🛡️ Seit ${s.cur} ${tagWord(s.cur)} durchgehalten: „${h.title}“ – mit NextUp` : `🔥 ${s.cur} ${tagWord(s.cur)} Serie bei „${h.title}“ (Rekord: ${s.best}) – mit NextUp`);
+  shareText(h.type === 'quit' ? `🛡️ Seit ${s.cur} ${tagWord(s.cur)} durchgehalten: „${h.title}“ – mit Wochenkompass` : `🔥 ${s.cur} ${tagWord(s.cur)} Serie bei „${h.title}“ (Rekord: ${s.best}) – mit Wochenkompass`);
 }
 function archiveHabit(h) {
   const card = $(`.hcard[data-key="${h.id}"]`);
@@ -425,7 +425,7 @@ function openHabitEditor(id) {
       ACT['he-rem-day'] = el => { const r = dr.reminders[+el.dataset.i]; const d = +el.dataset.d; r.days = r.days.includes(d) ? r.days.filter(x => x !== d) : r.days.concat(d).sort(); draw(); };
       ACT['he-rem-ics'] = () => {
         const t = dr.title.trim() || 'Habit';
-        downloadIcs('NextUp-' + t.replace(/[^\wäöüÄÖÜß-]+/g, '_') + '.ics', buildIcs(dr.reminders.filter(r => r.days.length).map(r => ({ time: r.time, days: r.days, title: t, desc: 'Zeit für „' + t + '“ – NextUp' }))));
+        downloadIcs('Wochenkompass-' + t.replace(/[^\wäöüÄÖÜß-]+/g, '_') + '.ics', buildIcs(dr.reminders.filter(r => r.days.length).map(r => ({ time: r.time, days: r.days, title: t, desc: 'Zeit für „' + t + '“ – Wochenkompass' }))));
       };
       ACT['he-archive'] = () => { closeLayer(layer); archiveHabit(h); };
       ACT['he-delete'] = () => deleteHabit(h);

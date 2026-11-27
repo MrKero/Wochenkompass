@@ -1,4 +1,4 @@
-/* ============ NextUp – Projekt-Links in Aufgaben (mit „>>“) ============
+/* ============ Wochenkompass – Projekt-Links in Aufgaben (mit „>>“) ============
    Gespeichert wird [[p:ID]]. Angezeigt wird der aktuelle Projektname (gelb, unterstrichen).
    Ist das Projekt gelöscht, steht dort „Link entfernt“. In Eingabefeldern erscheint ⟪Projektname⟫. */
 'use strict';

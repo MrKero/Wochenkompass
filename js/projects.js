@@ -1,4 +1,4 @@
-/* ============ NextUp – Projekte ============
+/* ============ Wochenkompass – Projekte ============
    Projekte mit Fortschrittsring, Notiz, Überschriften, Aufgaben, Stichpunkten,
    aufklappbaren Aufgaben (Notiz, Checkliste, Wann, Deadline, Tags),
    Plus-Knopf zum Einfügen an jeder Stelle, Bereiche, Rückblick und Schnellsuche. */
