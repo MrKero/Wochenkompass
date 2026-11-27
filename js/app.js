@@ -115,8 +115,7 @@ let maxVH = innerHeight, healTries = 0;
 addEventListener('resize', () => { maxVH = Math.max(maxVH, innerHeight); });
 function viewportStuck() {
   if (!isStandalone() || document.body.classList.contains('kb-open')) return false;
-  const full = Math.max(maxVH, screen.height || 0);
-  return full - innerHeight > 4;
+  return maxVH - innerHeight > 4;
 }
 function healViewport() {
   if (!viewportStuck() || healTries > 3) return;
@@ -207,4 +206,5 @@ if (!S.seenVersion) { S.seenVersion = APP_VERSION; save(); }
 else if (S.seenVersion !== APP_VERSION) { S.seenVersion = APP_VERSION; save(); setTimeout(openChangelog, 600); }
 S.unlocked = S.unlocked || unlockedIds();
 setupUpdates();
-scheduleHeal();
+// In der Home-Bildschirm-App darf das Dokument selbst nie verrutschen
+addEventListener('scroll', () => { if (document.documentElement.classList.contains('standalone') && (scrollY || scrollX) && !document.body.classList.contains('kb-open')) scrollTo(0, 0); }, { passive: true });

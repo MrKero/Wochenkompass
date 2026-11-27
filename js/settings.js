@@ -3,8 +3,13 @@
 
 const CHANGELOG = [
   {
+    v: '1.3.6', items: [
+      ['monitor', 'Leerer Streifen unten behoben: Als Home-Bildschirm-App nutzt NextUp jetzt die echte Bildschirmhöhe.'],
+    ],
+  },
+  {
     v: '1.3.5', items: [
-      ['monitor', 'Leerer Streifen unten: NextUp misst die Bildschirmhöhe nach dem Tippen und beim Öffnen neu (Umgehung eines iOS-Fehlers).'],
+      ['monitor', 'NextUp misst die Bildschirmhöhe nach dem Tippen neu (Umgehung eines iOS-Fehlers).'],
     ],
   },
   {
@@ -273,7 +278,7 @@ function pageAbout() {
           <div class="statrow">${icon('checkCircle')}Todos erledigt<b>${st.done}</b></div>
           <div class="statrow">${icon('flame')}Habit-Check-ins<b>${st.checkins}</b></div>
           <div class="statrow">${icon('focus')}Fokus-Minuten<b>${st.focusMin}</b></div>
-          <div class="statrow">${icon('monitor')}Anzeige<b style="font-size:12px;font-weight:500">${innerHeight}/${screen.height} pt${isStandalone() ? ' · Home-App' : ' · Browser'}</b></div>
+          <div class="statrow">${icon('monitor')}Anzeige<b style="font-size:12px;font-weight:500">${innerHeight}/${(() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;height:100vh;width:0'; document.body.appendChild(d); const h = d.offsetHeight; d.remove(); return h; })()}/${screen.height} · ${$('#app').offsetHeight} pt${isStandalone() ? ' · Home-App' : ' · Browser'}</b></div>
           <div class="statrow">${icon('database')}Speicher belegt<b>${(() => { try { return Math.round((localStorage.getItem(STORE_KEY) || '').length / 1024); } catch (e) { return 0; } })()} KB</b></div>
         </div>
         <p class="helper" style="text-align:center;margin-top:28px">Gebaut für Kerem · läuft offline · keine Tracker, keine Konten</p>`;

@@ -1,7 +1,7 @@
 /* ============ NextUp – Kern: Daten, Datum, Icons, UI-Bausteine ============ */
 'use strict';
 
-const APP_VERSION = '1.3.5';
+const APP_VERSION = '1.3.6';
 const STORE_KEY = 'nextup.v1';
 const OLD_STORE_KEY = 'tagwerk.v1'; // ältere Speicherstelle – wird beim ersten Start übernommen
 

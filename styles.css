@@ -807,3 +807,10 @@ textarea.field { resize: none; min-height: 110px; line-height: 1.45; }
 .dlproj .dlt { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); flex: none; }
 .dlproj .dlt .ic { width: 13px; height: 13px; }
 .dlproj .dlt.over { color: var(--danger); } .dlproj .dlt.soon { color: #ff9f0a; }
+
+/* iOS-Home-Bildschirm-App: Mit viewport-fit=cover meldet iOS eine Fensterhöhe ohne Statusleiste,
+   wodurch unten ein Streifen frei bleibt. 100vh entspricht dort der echten Bildschirmhöhe. */
+html.standalone, html.standalone body { height: 100vh; overflow: visible; }
+html.standalone body { position: static; }
+html.standalone #app { top: 0; bottom: auto; height: 100vh; }
+html.standalone #layers > * { bottom: auto; height: 100vh; }
