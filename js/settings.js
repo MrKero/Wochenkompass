@@ -3,6 +3,12 @@
 
 const CHANGELOG = [
   {
+    v: '1.3.4', items: [
+      ['download', 'Updates: automatisch (abschaltbar) oder per Knopf „Nach Updates suchen“ in den Einstellungen.'],
+      ['monitor', 'Als Home-Bildschirm-App nutzt NextUp jetzt die volle Bildschirmhöhe.'],
+    ],
+  },
+  {
     v: '1.3.3', items: [
       ['monitor', 'Die App füllt jetzt auch als Home-Bildschirm-App den ganzen Bildschirm – kein leerer Streifen mehr unten.'],
     ],
@@ -73,6 +79,12 @@ function openSettings() {
           <button class="srow" data-act="set-import">${icon('upload')}<div class="lbl">Backup importieren<small>Ersetzt die aktuellen Daten</small></div>${icon('chevR', 'chev')}</button>
         </div>
         <p class="helper">Alles bleibt nur auf diesem Gerät gespeichert. Mach ab und zu ein Backup.</p>
+        <div class="slabel">Updates</div>
+        <div class="group">
+          <div class="srow">${icon('download')}<div class="lbl">Automatisch aktualisieren<small>Neue Versionen werden beim Öffnen installiert</small></div>${toggleHtml('set-autoupd', S.settings.autoUpdate)}</div>
+          <button class="srow" data-act="upd-check">${icon('reset')}<div class="lbl">Nach Updates suchen<small>Installiert: Version ${APP_VERSION}${UPD.status ? ' · ' + esc(UPD.status) : ''}</small></div>${icon('chevR', 'chev')}</button>
+          ${UPD.available || UPD.waiting ? `<button class="srow" data-act="upd-apply" style="color:var(--accent)">${icon('sparkles')}<div class="lbl">Update jetzt installieren${UPD.latest ? ' (' + UPD.latest + ')' : ''}<small>Die App startet kurz neu, deine Daten bleiben erhalten</small></div></button>` : ''}
+        </div>
         <div class="slabel">App</div>
         <div class="group">
           <button class="srow" data-act="set-page" data-p="general">${icon('sliders')}<div class="lbl">Allgemein</div>${icon('chevR', 'chev')}</button>
@@ -91,6 +103,9 @@ function openSettings() {
 }
 ACT['set-page'] = el => ({ general: pageGeneral, rules: pageRules, design: pageDesign, reminders: pageReminders, archived: pageArchived, about: pageAbout }[el.dataset.p])();
 ACT['set-changelog'] = () => openChangelog();
+CHG['set-autoupd'] = el => { S.settings.autoUpdate = el.checked; save(); toast(el.checked ? 'Updates werden automatisch installiert' : 'Automatische Updates aus'); if (el.checked && UPD.waiting) applyUpdate(); };
+ACT['upd-check'] = () => checkForUpdate();
+ACT['upd-apply'] = () => applyUpdate();
 
 /* ---------- Allgemein ---------- */
 const GENERAL_TOGGLES = [

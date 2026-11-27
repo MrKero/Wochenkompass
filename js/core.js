@@ -1,7 +1,7 @@
 /* ============ NextUp – Kern: Daten, Datum, Icons, UI-Bausteine ============ */
 'use strict';
 
-const APP_VERSION = '1.3.3';
+const APP_VERSION = '1.3.4';
 const STORE_KEY = 'nextup.v1';
 const OLD_STORE_KEY = 'tagwerk.v1'; // ältere Speicherstelle – wird beim ersten Start übernommen
 
@@ -357,7 +357,7 @@ function defaults() {
       autoCarry: false, habitsInDay: true, theme: 'system', palette: 'salbei',
       customPalette: ['#2b4162', '#385f71', '#f5f0f6', '#d7b377', '#8f754f'], font: 'serif',
       weekView: 'pages', habitView: 'week', summaryOpen: true, lastTab: 'week', habitFilter: 'Alle',
-      focusMin: 25,
+      focusMin: 25, autoUpdate: true,
     },
     todos: [], rules: [], habits: [], logs: {}, projects: [], headings: [], pnotes: [], areas: [], focusLog: [], focus: null, seenVersion: null,
   };

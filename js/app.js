@@ -107,12 +107,18 @@ ACT['top-trophy'] = () => openAchievements();
 })();
 
 /* ---------- Tastatur / sichtbarer Bereich (iOS) ---------- */
+function isStandalone() { return !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)); }
 function syncViewport() {
   const vv = window.visualViewport; const root = document.documentElement; const app = $('#app');
   const kb = !!vv && innerHeight - vv.height > 140;
   if (kb) {
     root.style.setProperty('--app-h', vv.height + 'px'); app.style.top = vv.offsetTop + 'px'; app.style.height = vv.height + 'px'; app.style.bottom = 'auto';
     $$('#layers > *').forEach(l => { l.style.top = vv.offsetTop + 'px'; l.style.height = vv.height + 'px'; l.style.bottom = 'auto'; });
+  } else if (isStandalone()) {
+    // Home-Bildschirm-App: iOS meldet hier teils eine zu kleine Höhe – deshalb die volle Bildschirmhöhe nehmen
+    const h = Math.max(innerHeight, screen.height || 0, document.documentElement.clientHeight);
+    root.style.setProperty('--app-h', h + 'px'); app.style.top = '0px'; app.style.height = h + 'px'; app.style.bottom = 'auto';
+    $$('#layers > *').forEach(l => { l.style.top = '0px'; l.style.height = h + 'px'; l.style.bottom = 'auto'; });
   } else {
     root.style.removeProperty('--app-h'); app.style.top = ''; app.style.height = ''; app.style.bottom = '';
     $$('#layers > *').forEach(l => { l.style.top = ''; l.style.height = ''; l.style.bottom = ''; });
@@ -131,7 +137,44 @@ function checkDayChange() {
   else App.renderTop();
   checkFocusFinished();
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDayChange(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkDayChange(); syncViewport(); if (S.settings.autoUpdate && UPD.reg) UPD.reg.update().catch(() => { }); } });
+addEventListener('orientationchange', () => setTimeout(syncViewport, 300));
+
+/* ---------- Updates ---------- */
+const UPD = { reg: null, waiting: false, latest: null, status: '', applying: false };
+function cmpVer(a, b) { const x = String(a || '0').split('.').map(Number), y = String(b || '0').split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; }
+async function setupUpdates() {
+  if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
+  try { UPD.reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }); } catch (e) { return; }
+  const track = w => { if (w) w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) onUpdateReady(); }); };
+  if (UPD.reg.waiting && navigator.serviceWorker.controller) onUpdateReady();
+  UPD.reg.addEventListener('updatefound', () => track(UPD.reg.installing));
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (UPD.applying && !reloading) { reloading = true; saveNow(); location.reload(); } });
+  if (S.settings.autoUpdate) UPD.reg.update().catch(() => { });
+}
+function onUpdateReady() {
+  UPD.waiting = true; UPD.status = 'Update bereit zur Installation';
+  if (S.settings.autoUpdate) applyUpdate();
+  else toast('Ein Update für NextUp ist verfügbar', 'Installieren', applyUpdate);
+  refreshLayers();
+}
+function applyUpdate() {
+  UPD.applying = true; saveNow();
+  if (UPD.reg && UPD.reg.waiting) UPD.reg.waiting.postMessage('SKIP_WAITING');
+  else location.reload();
+}
+async function checkForUpdate() {
+  UPD.status = 'Suche nach Updates …'; refreshLayers();
+  try {
+    const txt = await (await fetch('sw.js?t=' + Date.now(), { cache: 'no-store' })).text();
+    const m = txt.match(/VERSION = '([\d.]+)'/); UPD.latest = m ? m[1] : null;
+  } catch (e) { UPD.status = 'Keine Verbindung – später erneut versuchen'; refreshLayers(); return; }
+  if (UPD.reg) { try { await UPD.reg.update(); } catch (e) { } }
+  if (UPD.latest && cmpVer(UPD.latest, APP_VERSION) > 0) { UPD.status = 'Version ' + UPD.latest + ' ist verfügbar'; UPD.available = true; }
+  else { UPD.status = 'Du hast die neueste Version'; UPD.available = false; }
+  refreshLayers();
+}
 setInterval(checkDayChange, 60000);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (S.settings.theme === 'system') App.applyTheme(); });
 addEventListener('popstate', () => { closeTopLayer(); });
@@ -145,6 +188,4 @@ syncViewport();
 if (!S.seenVersion) { S.seenVersion = APP_VERSION; save(); }
 else if (S.seenVersion !== APP_VERSION) { S.seenVersion = APP_VERSION; save(); setTimeout(openChangelog, 600); }
 S.unlocked = S.unlocked || unlockedIds();
-if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-  navigator.serviceWorker.register('sw.js').catch(() => { });
-}
+setupUpdates();
