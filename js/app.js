@@ -108,17 +108,35 @@ ACT['top-trophy'] = () => openAchievements();
 
 /* ---------- Tastatur / sichtbarer Bereich (iOS) ---------- */
 function isStandalone() { return !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)); }
+/* iOS-Fehler bei Home-Bildschirm-Apps: Nach dem Schließen der Tastatur (manchmal auch beim Start)
+   bleibt der sichtbare Bereich zu klein – unten entsteht ein leerer Streifen. Ein kurzes Aus- und
+   Einblenden der App zwingt iOS, die Höhe neu zu messen. */
+let maxVH = innerHeight, healTries = 0;
+addEventListener('resize', () => { maxVH = Math.max(maxVH, innerHeight); });
+function viewportStuck() {
+  if (!isStandalone() || document.body.classList.contains('kb-open')) return false;
+  const full = Math.max(maxVH, screen.height || 0);
+  return full - innerHeight > 4;
+}
+function healViewport() {
+  if (!viewportStuck() || healTries > 3) return;
+  healTries++;
+  const app = $('#app'); const sc = $$('.day-scroll, .hview, .pview, .weeklist, .pbodyx');
+  const tops = sc.map(e => e.scrollTop);
+  [app, document.body].forEach(el => { el.style.display = 'none'; void el.offsetHeight; el.style.display = ''; });
+  sc.forEach((e, i) => { e.scrollTop = tops[i]; });
+  window.scrollTo(0, 0);
+  syncViewport();
+  setTimeout(() => { if (!viewportStuck()) healTries = 0; }, 400);
+}
+function scheduleHeal() { [140, 450, 1000].forEach(t => setTimeout(healViewport, t)); }
+document.addEventListener('focusout', e => { if (e.target.matches && e.target.matches('input, textarea, select')) scheduleHeal(); });
 function syncViewport() {
   const vv = window.visualViewport; const root = document.documentElement; const app = $('#app');
   const kb = !!vv && innerHeight - vv.height > 140;
   if (kb) {
     root.style.setProperty('--app-h', vv.height + 'px'); app.style.top = vv.offsetTop + 'px'; app.style.height = vv.height + 'px'; app.style.bottom = 'auto';
     $$('#layers > *').forEach(l => { l.style.top = vv.offsetTop + 'px'; l.style.height = vv.height + 'px'; l.style.bottom = 'auto'; });
-  } else if (isStandalone()) {
-    // Home-Bildschirm-App: iOS meldet hier teils eine zu kleine Höhe – deshalb die volle Bildschirmhöhe nehmen
-    const h = Math.max(innerHeight, screen.height || 0, document.documentElement.clientHeight);
-    root.style.setProperty('--app-h', h + 'px'); app.style.top = '0px'; app.style.height = h + 'px'; app.style.bottom = 'auto';
-    $$('#layers > *').forEach(l => { l.style.top = '0px'; l.style.height = h + 'px'; l.style.bottom = 'auto'; });
   } else {
     root.style.removeProperty('--app-h'); app.style.top = ''; app.style.height = ''; app.style.bottom = '';
     $$('#layers > *').forEach(l => { l.style.top = ''; l.style.height = ''; l.style.bottom = ''; });
@@ -137,7 +155,7 @@ function checkDayChange() {
   else App.renderTop();
   checkFocusFinished();
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkDayChange(); syncViewport(); if (S.settings.autoUpdate && UPD.reg) UPD.reg.update().catch(() => { }); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkDayChange(); syncViewport(); healTries = 0; scheduleHeal(); if (S.settings.autoUpdate && UPD.reg) UPD.reg.update().catch(() => { }); } });
 addEventListener('orientationchange', () => setTimeout(syncViewport, 300));
 
 /* ---------- Updates ---------- */
@@ -189,3 +207,4 @@ if (!S.seenVersion) { S.seenVersion = APP_VERSION; save(); }
 else if (S.seenVersion !== APP_VERSION) { S.seenVersion = APP_VERSION; save(); setTimeout(openChangelog, 600); }
 S.unlocked = S.unlocked || unlockedIds();
 setupUpdates();
+scheduleHeal();
