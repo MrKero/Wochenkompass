@@ -3,6 +3,18 @@
 
 const CHANGELOG = [
   {
+    v: '1.8.0', items: [
+      ['compass', 'Startanimation: Die Wochentage drehen sich beim Öffnen wie eine Kompassrose und fliegen an ihren Platz. In Einstellungen → Design auch als Farbwelle wählbar oder abschaltbar.'],
+    ],
+  },
+  {
+    v: '1.7.1', items: [
+      ['grip', 'Checklisten-Punkte lassen sich nur noch innerhalb ihrer Aufgabe verschieben. Ein hängenbleibendes, schwebendes Element kann nicht mehr entstehen.'],
+      ['rows', 'Backlog ziehen: Es gibt nur noch einen Griff, der dem Finger folgt.'],
+      ['bolt', 'Weicheres Scrollen beim Eintragen und beim Ein- und Ausklappen der Tastatur.'],
+    ],
+  },
+  {
     v: '1.7.0', items: [
       ['sparkles', 'Neuer Name: Wochenkompass. Alle deine Daten bleiben erhalten.'],
     ],
@@ -240,6 +252,9 @@ function pageDesign() {
         <div class="group">${PALETTES.map(p => row('set-pal', p.id, s.palette === p.id, `<span class="swatches">${p.c.map(c => `<i style="background:${c}"></i>`).join('')}</span>`, p.name)).join('')}
           ${row('set-pal', 'custom', s.palette === 'custom', `<span class="swatches">${s.customPalette.map(c => `<i style="background:${c}"></i>`).join('')}</span>`, 'Eigene Palette')}</div>
         ${s.palette === 'custom' ? `<div class="group" style="margin-top:10px">${s.customPalette.map((c, i) => `<div class="srow"><div class="lbl">Farbe ${i + 1}${i === 3 ? '<small>Wird auch als Akzentfarbe genutzt</small>' : ''}</div><input type="color" value="${c}" data-chg="set-cpal" data-i="${i}" style="width:44px;height:32px;border:0;background:none;padding:0"></div>`).join('')}</div>` : ''}
+        <div class="slabel">Startanimation</div>
+        <div class="group">${row('set-intro', 'kompass', (s.intro || 'kompass') === 'kompass', icon('compass'), 'Kompass')}${row('set-intro', 'welle', s.intro === 'welle', icon('waves'), 'Farbwelle')}${row('set-intro', 'aus', s.intro === 'aus', icon('x'), 'Aus')}</div>
+        <p class="helper">Läuft beim Öffnen der App mit den Wochentagen. Antippen zeigt eine Vorschau.</p>
         <div class="slabel">Schriftart</div>
         <div class="group">${row('set-font', 'serif', s.font === 'serif', icon('type'), '<span style="font-family:var(--font-serif)">Serif</span>')}${row('set-font', 'sans', s.font === 'sans', icon('type'), '<span style="font-family:var(--font-sans)">Sans-Serif</span>')}${row('set-font', 'round', s.font === 'round', icon('type'), '<span style="font-family:var(--font-round)">Abgerundet</span>')}</div>`;
     },
@@ -247,6 +262,10 @@ function pageDesign() {
 }
 ACT['set-theme'] = el => { S.settings.theme = el.dataset.v; save(); App.applyTheme(); refreshLayers(); };
 ACT['set-pal'] = el => { S.settings.palette = el.dataset.v; save(); App.applyTheme(); App.render(); refreshLayers(); };
+ACT['set-intro'] = el => {
+  S.settings.intro = el.dataset.v; save(); refreshLayers(); haptic();
+  if (el.dataset.v !== 'aus') { closeAllLayers(); App.tab = 'week'; App.render(); setTimeout(() => playIntro(el.dataset.v), 60); }
+};
 ACT['set-font'] = el => { S.settings.font = el.dataset.v; save(); App.applyTheme(); refreshLayers(); };
 CHG['set-cpal'] = el => { S.settings.customPalette[+el.dataset.i] = el.value; save(); App.applyTheme(); App.render(); refreshLayers(); };
 

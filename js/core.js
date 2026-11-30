@@ -1,7 +1,7 @@
 /* ============ Wochenkompass – Kern: Daten, Datum, Icons, UI-Bausteine ============ */
 'use strict';
 
-const APP_VERSION = '1.7.0';
+const APP_VERSION = '1.8.0';
 const STORE_KEY = 'wochenkompass.v1';
 const OLD_STORE_KEYS = ['nextup.v1', 'tagwerk.v1']; // frühere Namen der App – Daten werden beim ersten Start übernommen
 

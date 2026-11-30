@@ -40,7 +40,10 @@ function makeSortable(container, opts) {
     st.y = e.clientY; st.x = e.clientX;
     if (!st.lifted) { if (Math.abs(e.clientY - st.y0) > 8 || Math.abs(e.clientX - st.x0) > 8) { clearTimeout(st.timer); SORT = null; } return; }
     if (!st.dragging) { if (Math.abs(e.clientY - st.y0) > 4) beginDrag(st); else return; }
-    st.ghost.style.top = (st.y - st.offY) + 'px';
+    let gy = st.y - st.offY;
+    // Nur innerhalb der eigenen Liste verschieben (z. B. Checkliste innerhalb einer Aufgabe)
+    if (opts.clamp) { const cr = container.getBoundingClientRect(); gy = Math.max(cr.top - 6, Math.min(cr.bottom - st.ghost.offsetHeight + 6, gy)); }
+    st.ghost.style.top = gy + 'px';
     placePh(st);
   });
   const end = e => {
@@ -55,6 +58,16 @@ function makeSortable(container, opts) {
   container.addEventListener('pointerup', end);
   container.addEventListener('pointercancel', end);
 }
+
+/* Sicherheitsnetz: Loslassen irgendwo (oder Abbruch durch iOS) beendet jeden Zieh-Vorgang */
+['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, e => {
+  const st = SORT; if (!st || st.external || e.pointerId !== st.id) return;
+  setTimeout(() => {
+    if (SORT !== st) return;
+    clearTimeout(st.timer); SORT = null;
+    if (st.dragging) endDrag(st); else if (st.el) st.el.classList.remove('lifted');
+  }, 0);
+}, true));
 
 function beginDrag(st) {
   st.dragging = true;
@@ -113,9 +126,12 @@ function autoScroll(st) {
 function endDrag(st) {
   cancelAnimationFrame(st.raf); st.dragging = false;
   const ph = st.ph, el = st.el, g = st.ghost;
+  // Liste wurde zwischendurch neu gezeichnet: Geist sauber entfernen statt hängen zu lassen
+  if (!ph.isConnected || !st.container.isConnected) { g.remove(); ph.remove(); if (el) { el.style.display = ''; el.classList.remove('lifted'); } st.container.classList.remove('sorting'); return; }
   const pr = ph.getBoundingClientRect();
   const a = g.animate([{ top: g.style.top, transform: 'scale(1.03)' }, { top: pr.top + 'px', transform: 'scale(1)' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
   a.onfinish = () => {
+    if (!ph.parentNode) { g.remove(); st.container.classList.remove('sorting'); return; }
     ph.parentNode.insertBefore(el, ph); el.style.display = ''; el.classList.remove('lifted');
     let after = el; st.group.forEach(n => { after.after(n); n.style.display = ''; after = n; });
     ph.remove(); g.remove(); haptic(); st.container.classList.remove('sorting');

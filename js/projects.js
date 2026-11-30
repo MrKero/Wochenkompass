@@ -207,7 +207,7 @@ function renderProjectPage() {
     onMenu: el => itemMenu(el),
   });
   const cl = $('.clist', page.body);
-  if (cl) makeSortable(cl, { item: '.crow', handle: '.drag-h', handleOnly: true, onDrop: () => { const t = findTodo(P.openId); if (!t) return; const ids = $$('.crow', cl).map(r => r.dataset.ck); t.checklist.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); save(); } });
+  if (cl) makeSortable(cl, { item: '.crow', handle: '.drag-h', handleOnly: true, clamp: true, onDrop: () => { const t = findTodo(P.openId); if (!t) return; const ids = $$('.crow', cl).map(r => r.dataset.ck); t.checklist.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); save(); } });
   page.el.classList.toggle('card-open', !!P.openId);
   if (P.focus) { const f = $(P.focus, page.body); P.focus = null; if (f) focusField(f); }
 }

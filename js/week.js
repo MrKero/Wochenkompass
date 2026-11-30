@@ -394,7 +394,8 @@ function setPanelProgress(p, animate) {
   panel.style.transform = `translate3d(0,${(p - 1) * (H + 30)}px,0)`;
   wk.style.transform = p > 0 ? `translate3d(0,${p * H}px,0)` : '';
   panel.classList.toggle('shown', p > 0);
-  const pb = $('#top .pullbar'); if (pb) { pb.style.transition = animate ? 'opacity .3s' : 'none'; pb.style.opacity = String(1 - p); }
+  // Oben nur ein Griff: sobald das Backlog bewegt wird, verschwindet der obere sofort (der Griff am Backlog folgt dem Finger)
+  const pb = $('#top .pullbar'); if (pb) { pb.style.transition = 'opacity .15s'; pb.style.opacity = p > .01 ? '0' : '1'; }
 }
 function attachPanelGestures() {
   const pull = $('#panelPull'); if (pull) attachPanelDrag(pull, true);

@@ -203,6 +203,18 @@ function liftFor(el, kbh) {
   return true;
 }
 /* Feld in einer scrollbaren Liste vor dem Fokussieren sichtbar machen (sofort, ohne iOS-Verschieben) */
+/* Zusätzlichen Platz unter der Liste weich zurücknehmen: erst sanft zurückscrollen, dann Platz entfernen (kein Springen) */
+function releaseSc(sc, pad) {
+  const cur = parseFloat(sc.style.paddingBottom) || 0;
+  sc.style.paddingBottom = pad;
+  const max = sc.scrollHeight - sc.clientHeight;
+  if (sc.scrollTop > max + 1) {
+    // Liste stand im zusätzlichen Platz: Platz kurz behalten und weich nach oben gleiten
+    sc.style.paddingBottom = cur + 'px';
+    sc.scrollTo({ top: Math.max(0, max), behavior: 'smooth' });
+    setTimeout(() => { if (KB.sc !== sc) sc.style.paddingBottom = pad; }, 420);
+  }
+}
 function revealField(el, kbh) {
   const sc = scrollParent(el); if (!sc) return;
   const full = appH(); kbh = kbh || kbGuess();
@@ -211,7 +223,7 @@ function revealField(el, kbh) {
   const r = el.getBoundingClientRect(); const limit = kbTopY(kbh) - 24;
   const card = el.closest('.ptodo.open');
   const want = card ? Math.min(card.getBoundingClientRect().bottom, r.bottom + 140) : r.bottom + 16;
-  if (want > limit) sc.scrollTop += Math.min(want - limit, Math.max(0, r.top - 100));
+  if (want > limit) sc.scrollBy({ top: Math.min(want - limit, Math.max(0, r.top - 100)), behavior: 'smooth' });
 }
 function applyLift(kbh) {
   const el = document.activeElement;
@@ -228,7 +240,7 @@ function applyLift(kbh) {
   if (editable && el.closest('.sheet.atop')) { document.body.classList.add('kb-open'); return; }
   const t = editable ? liftTargetFor(el) : null;
   if (KB.target && KB.target !== t) dropLift(KB.target);
-  if (KB.sc && !editable) { KB.sc.style.paddingBottom = KB.scPad; KB.sc = null; }
+  if (KB.sc && !editable) { releaseSc(KB.sc, KB.scPad); KB.sc = null; }
   KB.target = t;
   if (!editable) { document.body.classList.remove('kb-open'); placeQA(); return; }
   document.body.classList.add('kb-open');
@@ -262,8 +274,8 @@ function syncViewport(ev) {
   }
   const h = kbHeight();
   // Tastatur wurde geschlossen: aufgeklappte Projekt-Aufgabe ebenfalls schließen
-  if (KB.h && !h && typeof P !== 'undefined' && P.page && P.openId && LAYERS[LAYERS.length - 1] === P.page) {
-    setTimeout(() => { if (P.openId && !isTextField(document.activeElement) && LAYERS[LAYERS.length - 1] === P.page) setOpen(null); }, 120);
+  if (KB.h && !h && !SORT && typeof P !== 'undefined' && P.page && P.openId && LAYERS[LAYERS.length - 1] === P.page) {
+    setTimeout(() => { if (P.openId && !SORT && !isTextField(document.activeElement) && LAYERS[LAYERS.length - 1] === P.page) setOpen(null); }, 120);
   }
   placeQA(ev === 'scroll'); kbDiag();
   if (h) {
@@ -379,6 +391,68 @@ document.addEventListener('touchend', e => {
   e.preventDefault();
   smartFocus(el);
 }, { passive: false });
+
+/* ---------- Startanimation mit den Wochentagen ----------
+   Kopien der Tages-Reiter fliegen über der App und landen exakt auf den echten Reitern;
+   erst dann blendet der Rest der App ein und die Kopien verschwinden. */
+function closeAllLayers() { while (LAYERS.length) closeLayer(LAYERS[LAYERS.length - 1]); }
+function playIntro(kind) {
+  kind = kind || S.settings.intro || 'kompass';
+  if (kind === 'aus' || App.tab !== 'week') return false;
+  try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return false; } catch (e) { }
+  const real = $$('#daytabs .daytab'); if (!real.length) return false;
+  const app = $('#app'), qa = $('#quickadd');
+  const vw = innerWidth, vh = (window.visualViewport ? visualViewport.height : innerHeight);
+  const ov = document.createElement('div'); ov.className = 'intro';
+  document.body.appendChild(ov);
+  const n = real.length;
+  const clones = real.map((t, i) => {
+    const r = t.getBoundingClientRect();
+    const c = t.cloneNode(true); c.classList.remove('active'); c.removeAttribute('data-i');
+    const bg = t.style.background || getComputedStyle(t).backgroundColor;
+    Object.assign(c.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', margin: '0', background: bg, transform: 'rotate(180deg)' });
+    ov.appendChild(c);
+    return { c, r, i };
+  });
+  // App erst unsichtbar, dann einblenden, sobald die Reiter gelandet sind
+  app.style.opacity = '0'; if (qa) qa.style.visibility = 'hidden';
+  let dur, revealAt;
+  if (kind === 'welle') {
+    dur = 1200; revealAt = 950;
+    const H = vh / n;
+    clones.forEach(({ c, r, i }) => c.animate([
+      { left: '0px', top: i * H + 'px', width: vw + 'px', height: (H + 1) + 'px', borderRadius: '0px', color: 'transparent', offset: 0 },
+      { left: '0px', top: i * H + 'px', width: vw + 'px', height: (H + 1) + 'px', borderRadius: '0px', color: 'transparent', offset: .35 },
+      { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: '0 11px 11px 0', color: 'transparent', offset: .9 },
+      { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: '0 11px 11px 0' },
+    ], { duration: dur, delay: i * 45, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'both' }));
+  } else {
+    dur = 1300; revealAt = 1150;
+    const cx = vw / 2, cy = vh / 2;
+    clones.forEach(({ c, r, i }) => {
+      const ang = i * (360 / n);
+      const sx = cx - r.width / 2, sy = cy - r.height / 2;
+      c.animate([
+        { left: sx + 'px', top: sy + 'px', transform: `rotate(${ang}deg) translateY(-${r.height * .9}px) scale(.9)`, opacity: 0 },
+        { left: sx + 'px', top: sy + 'px', transform: `rotate(${ang + 200}deg) translateY(-${r.height * .9}px) scale(.9)`, opacity: 1, offset: .5 },
+        { left: r.left + 'px', top: r.top + 'px', transform: 'rotate(180deg)', opacity: 1 },
+      ], { duration: dur, delay: i * 30, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'both' });
+    });
+  }
+  const total = dur + n * 45;
+  setTimeout(() => {
+    app.style.transition = 'opacity .35s ease'; app.style.opacity = '1';
+    ov.style.transition = 'background-color .35s ease'; ov.style.backgroundColor = 'transparent';
+    if (qa) { qa.style.visibility = ''; qa.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.9,.3,1)' }); }
+  }, revealAt);
+  setTimeout(() => {
+    ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' }).onfinish = () => ov.remove();
+    setTimeout(() => { app.style.transition = ''; }, 400);
+  }, total + 60);
+  // Antippen überspringt die Animation
+  ov.addEventListener('pointerdown', () => { app.style.opacity = '1'; if (qa) qa.style.visibility = ''; ov.remove(); }, { once: true });
+  return true;
+}
 
 /* ---------- Untere Leiste: einklappbar zum Glas-Kreis ---------- */
 const NAVUI = { temp: false, fabAt: 0, lastT: '', lastAt: 0, timer: null };
@@ -509,8 +583,9 @@ checkFocusFinished();
 App.render();
 syncViewport();
 placeQA(true); kbDiag();
+const INTRO = playIntro();
 if (!S.seenVersion) { S.seenVersion = APP_VERSION; save(); }
-else if (S.seenVersion !== APP_VERSION) { S.seenVersion = APP_VERSION; save(); setTimeout(openChangelog, 600); }
+else if (S.seenVersion !== APP_VERSION) { S.seenVersion = APP_VERSION; save(); setTimeout(openChangelog, INTRO ? 2000 : 600); }
 S.unlocked = S.unlocked || unlockedIds();
 setupUpdates();
 // In der Home-Bildschirm-App darf das Dokument selbst nie verrutschen

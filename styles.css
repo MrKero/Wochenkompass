@@ -921,3 +921,7 @@ html.standalone #layers > * { bottom: auto; height: 100vh; }
 .bigbtn:not(.sec):not(.danger), .pillbtn.primary { box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -1px 0 rgba(0,0,0,.12), 0 8px 20px rgba(0,0,0,.2); }
 .bigbtn.danger { background: rgba(255,69,58,.08); box-shadow: var(--glass-hi); }
 .magic { background: rgba(74,140,255,.88); -webkit-backdrop-filter: blur(16px) saturate(180%); backdrop-filter: blur(16px) saturate(180%); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 0 0 .5px rgba(255,255,255,.3), 0 10px 26px rgba(40,100,255,.45); }
+
+/* Startanimation */
+.intro { position: fixed; inset: 0; z-index: 900; background: var(--bg); }
+.intro .daytab { box-shadow: none; }
