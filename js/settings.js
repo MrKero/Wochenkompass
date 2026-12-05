@@ -3,6 +3,11 @@
 
 const CHANGELOG = [
   {
+    v: '1.8.1', items: [
+      ['compass', 'Startanimation läuft jetzt bei jedem Neustart – auch wenn die App bei Habits oder Projekten startet und wenn „Bewegung reduzieren“ an ist.'],
+    ],
+  },
+  {
     v: '1.8.0', items: [
       ['compass', 'Startanimation: Die Wochentage drehen sich beim Öffnen wie eine Kompassrose und fliegen an ihren Platz. In Einstellungen → Design auch als Farbwelle wählbar oder abschaltbar.'],
     ],

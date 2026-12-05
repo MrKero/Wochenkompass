@@ -398,24 +398,42 @@ document.addEventListener('touchend', e => {
 function closeAllLayers() { while (LAYERS.length) closeLayer(LAYERS[LAYERS.length - 1]); }
 function playIntro(kind) {
   kind = kind || S.settings.intro || 'kompass';
-  if (kind === 'aus' || App.tab !== 'week') return false;
-  try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return false; } catch (e) { }
-  const real = $$('#daytabs .daytab'); if (!real.length) return false;
+  if (kind === 'aus' || $('.intro')) return false;
   const app = $('#app'), qa = $('#quickadd');
-  const vw = innerWidth, vh = (window.visualViewport ? visualViewport.height : innerHeight);
-  const ov = document.createElement('div'); ov.className = 'intro';
-  document.body.appendChild(ov);
-  const n = real.length;
-  const clones = real.map((t, i) => {
-    const r = t.getBoundingClientRect();
-    const c = t.cloneNode(true); c.classList.remove('active'); c.removeAttribute('data-i');
-    const bg = t.style.background || getComputedStyle(t).backgroundColor;
-    Object.assign(c.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', margin: '0', background: bg, transform: 'rotate(180deg)' });
-    ov.appendChild(c);
-    return { c, r, i };
+  // Sofort verstecken (kein Aufblitzen), messen erst, wenn das Layout steht und die App sichtbar ist
+  app.style.transition = ''; app.style.opacity = '0'; if (qa) qa.style.visibility = 'hidden';
+  const ov = document.createElement('div'); ov.className = 'intro'; document.body.appendChild(ov);
+  const unhide = () => { app.style.opacity = '1'; if (qa) qa.style.visibility = ''; };
+  const start = () => requestAnimationFrame(() => requestAnimationFrame(() => runIntro(kind, ov, app, qa, unhide)));
+  const fontsReady = document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 400))]) : Promise.resolve();
+  fontsReady.then(() => {
+    if (document.visibilityState === 'visible') start();
+    else { const v = () => { if (document.visibilityState === 'visible') { document.removeEventListener('visibilitychange', v); start(); } }; document.addEventListener('visibilitychange', v); }
   });
-  // App erst unsichtbar, dann einblenden, sobald die Reiter gelandet sind
-  app.style.opacity = '0'; if (qa) qa.style.visibility = 'hidden';
+  ov.addEventListener('pointerdown', () => { unhide(); ov.remove(); }, { once: true });
+  setTimeout(() => { if (ov.isConnected && !ov.childElementCount) { unhide(); ov.remove(); } }, 4000); // Notbremse
+  return true;
+}
+function runIntro(kind, ov, app, qa, unhide) {
+  if (!ov.isConnected) return;
+  const vw = innerWidth, vh = window.visualViewport ? visualViewport.height : innerHeight;
+  // Ziel: die echten Tages-Reiter (Woche) – sonst eine gedachte Reiterleiste links, die am Ende ausblendet
+  const real = App.tab === 'week' ? $$('#daytabs .daytab') : [];
+  let targets;
+  if (real.length) {
+    targets = real.map(t => ({ r: t.getBoundingClientRect(), bg: t.style.background || getComputedStyle(t).backgroundColor, html: t.innerHTML, color: t.style.color }));
+  } else {
+    const days = weekDays(); const vr = $('#view').getBoundingClientRect();
+    const top = vr.top, H = Math.max(200, vr.height - 20), gap = 3, h = (H - gap * (days.length - 1)) / days.length;
+    targets = days.map((d, i) => { const c = tabColor(i); return { r: { left: 0, top: top + i * (h + gap), width: 30, height: h }, bg: c, html: `<span class="tl">${WD_SHORT[D.dow(d)]}</span>`, color: inkFor(c) }; });
+  }
+  const n = targets.length;
+  const clones = targets.map((t, i) => {
+    const c = document.createElement('div'); c.className = 'daytab'; c.innerHTML = t.html;
+    Object.assign(c.style, { position: 'fixed', left: t.r.left + 'px', top: t.r.top + 'px', width: t.r.width + 'px', height: t.r.height + 'px', margin: '0', background: t.bg, color: t.color, transform: 'rotate(180deg)' });
+    ov.appendChild(c);
+    return { c, r: t.r, i };
+  });
   let dur, revealAt;
   if (kind === 'welle') {
     dur = 1200; revealAt = 950;
@@ -430,8 +448,7 @@ function playIntro(kind) {
     dur = 1300; revealAt = 1150;
     const cx = vw / 2, cy = vh / 2;
     clones.forEach(({ c, r, i }) => {
-      const ang = i * (360 / n);
-      const sx = cx - r.width / 2, sy = cy - r.height / 2;
+      const ang = i * (360 / n), sx = cx - r.width / 2, sy = cy - r.height / 2;
       c.animate([
         { left: sx + 'px', top: sy + 'px', transform: `rotate(${ang}deg) translateY(-${r.height * .9}px) scale(.9)`, opacity: 0 },
         { left: sx + 'px', top: sy + 'px', transform: `rotate(${ang + 200}deg) translateY(-${r.height * .9}px) scale(.9)`, opacity: 1, offset: .5 },
@@ -441,17 +458,18 @@ function playIntro(kind) {
   }
   const total = dur + n * 45;
   setTimeout(() => {
-    app.style.transition = 'opacity .35s ease'; app.style.opacity = '1';
+    if (!ov.isConnected) return;
+    app.style.transition = 'opacity .35s ease'; unhide();
     ov.style.transition = 'background-color .35s ease'; ov.style.backgroundColor = 'transparent';
-    if (qa) { qa.style.visibility = ''; qa.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.9,.3,1)' }); }
+    if (qa) qa.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.9,.3,1)' });
   }, revealAt);
   setTimeout(() => {
-    ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' }).onfinish = () => ov.remove();
-    setTimeout(() => { app.style.transition = ''; }, 400);
+    if (!ov.isConnected) return;
+    // Auf echten Reitern gelandet: einfach ausblenden; sonst die gedachte Leiste nach links wegschieben
+    if (!real.length) clones.forEach(({ c, i }) => c.animate([{ transform: 'rotate(180deg)' }, { transform: 'rotate(180deg) translateX(40px)', opacity: 0 }], { duration: 320, delay: i * 25, easing: 'ease-in', fill: 'forwards' }));
+    ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: real.length ? 220 : 420, fill: 'forwards' }).onfinish = () => ov.remove();
+    setTimeout(() => { app.style.transition = ''; }, 450);
   }, total + 60);
-  // Antippen überspringt die Animation
-  ov.addEventListener('pointerdown', () => { app.style.opacity = '1'; if (qa) qa.style.visibility = ''; ov.remove(); }, { once: true });
-  return true;
 }
 
 /* ---------- Untere Leiste: einklappbar zum Glas-Kreis ---------- */
@@ -584,6 +602,7 @@ App.render();
 syncViewport();
 placeQA(true); kbDiag();
 const INTRO = playIntro();
+addEventListener('pageshow', e => { if (e.persisted) playIntro(); });
 if (!S.seenVersion) { S.seenVersion = APP_VERSION; save(); }
 else if (S.seenVersion !== APP_VERSION) { S.seenVersion = APP_VERSION; save(); setTimeout(openChangelog, INTRO ? 2000 : 600); }
 S.unlocked = S.unlocked || unlockedIds();
