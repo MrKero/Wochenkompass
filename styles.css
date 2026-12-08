@@ -925,3 +925,13 @@ html.standalone #layers > * { bottom: auto; height: 100vh; }
 /* Startanimation */
 .intro { position: fixed; inset: 0; z-index: 900; background: var(--bg); }
 .intro .daytab { box-shadow: none; }
+
+/* Habits in der Woche: einklappbar */
+.dh-head { width: 100%; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.dh-head .dh-cnt { margin-left: 6px; font-weight: 500; letter-spacing: 0; color: var(--faint); opacity: 0; transition: opacity .25s; }
+.dh-head:not(.open) .dh-cnt { opacity: 1; }
+.dh-head .dh-chev { width: 15px; height: 15px; margin-left: auto; color: var(--faint); transform: rotate(-90deg); transition: transform .35s cubic-bezier(.3,1.2,.5,1); }
+.dh-head.open .dh-chev { transform: none; }
+.dhwrap { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .38s cubic-bezier(.3,.9,.3,1), opacity .25s; }
+.dhwrap.open { grid-template-rows: 1fr; opacity: 1; }
+.dhwrap > .dhabits { overflow: hidden; min-height: 0; }

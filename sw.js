@@ -1,6 +1,6 @@
 /* Wochenkompass – Service Worker: hält die App offline bereit und steuert Updates.
    Bei jedem Update VERSION erhöhen (muss zu APP_VERSION in js/core.js passen). */
-const VERSION = '1.8.1';
+const VERSION = '1.9.0';
 const CACHE = 'wochenkompass-v' + VERSION;
 const FILES = [
   './', './index.html', './styles.css', './manifest.webmanifest',

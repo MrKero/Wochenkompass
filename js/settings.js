@@ -3,6 +3,12 @@
 
 const CHANGELOG = [
   {
+    v: '1.9.0', items: [
+      ['flame', 'Habits in der Woche einklappbar: auf „Habits“ tippen. Eingeklappt zeigt die Zeile, wie viele heute erledigt sind.'],
+      ['settings', 'Ganz ausblenden: Einstellungen → Allgemein → „Habits in der Woche anzeigen“.'],
+    ],
+  },
+  {
     v: '1.8.1', items: [
       ['compass', 'Startanimation läuft jetzt bei jedem Neustart – auch wenn die App bei Habits oder Projekten startet und wenn „Bewegung reduzieren“ an ist.'],
     ],
@@ -220,7 +226,7 @@ const GENERAL_TOGGLES = [
   ['doneToEnd', 'Erledigte ans Ende', 'Abgehakte Todos ans Ende der Liste verschieben'],
   ['autoCap', 'Großbuchstabe am Anfang', 'Neue Aufgaben beginnen automatisch groß'],
   ['autoCarry', 'Unerledigtes übernehmen', 'Offene Todos vergangener Tage automatisch auf heute schieben'],
-  ['habitsInDay', 'Habits in der Tagesansicht', 'Habits unter den Todos jedes Tages abhaken'],
+  ['habitsInDay', 'Habits in der Woche anzeigen', 'Habits unter den Todos jedes Tages abhaken. Aus: nur noch im Reiter Habits'],
 ];
 function pageGeneral() {
   openPage({

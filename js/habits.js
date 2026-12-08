@@ -184,12 +184,19 @@ function cardHeatHtml(h, weeks) {
 function habitsForDayHtml(d) {
   const hs = activeHabits().filter(h => h.type !== 'quit'); if (!hs.length) return '';
   const td = D.today();
-  return `<div class="sect-label"><span class="bar"></span>Habits</div><div class="dhabits">${hs.map(h => {
+  const nDone = hs.filter(h => isDone(h, d)).length, open = S.settings.dayHabitsOpen !== false;
+  return `<button class="sect-label dh-head ${open ? 'open' : ''}" data-act="dh-fold" data-key="dhh"><span class="bar"></span>Habits<span class="dh-cnt">${nDone}/${hs.length}</span>${icon('chevD', 'dh-chev')}</button><div class="dhwrap ${open ? 'open' : ''}" data-key="dhw"><div class="dhabits">${hs.map(h => {
     const done = isDone(h, d); const fut = d > td; const l = hlog(h, d);
     const st = h.tracking !== 'check' ? `<span class="st">${valueText(h, l ? l.v : 0)}</span>` : '';
     return `<button data-key="dh${h.id}" class="dhabit ${done ? 'done' : ''} ${fut ? 'disabled' : ''}" style="${done ? 'background:' + dayColor(h, d) : ''}" data-act="dh-toggle" data-id="${h.id}" data-date="${d}" ${fut ? 'disabled' : ''}><span class="hi" style="background:${done ? 'rgba(255,255,255,.22)' : alpha(h.color, .16)};color:${done ? '#fff' : h.color}">${icon(done ? 'check' : h.icon)}</span><span class="nm">${esc(h.title)}</span>${st}</button>`;
-  }).join('')}</div>`;
+  }).join('')}</div></div>`;
 }
+/* Habits in der Woche ein-/ausklappen (gilt für alle Tage, weich animiert) */
+ACT['dh-fold'] = () => {
+  const open = S.settings.dayHabitsOpen === false; S.settings.dayHabitsOpen = open; save(); haptic();
+  $$('.dh-head').forEach(e => e.classList.toggle('open', open));
+  $$('.dhwrap').forEach(e => e.classList.toggle('open', open));
+};
 
 /* ---------- Check-ins ---------- */
 function habitCheck(h, d, el, opts = {}) {
